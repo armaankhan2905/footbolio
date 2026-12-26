@@ -1,27 +1,5 @@
-// A spoken commentator (only when sound is on) and a souvenir match photo.
+// A souvenir match photo.
 import { DISPLAY, BODY } from '../scene/util.js';
-
-export function setupCommentator() {
-  const line = document.querySelector('#commentary');
-  const sound = document.querySelector('#sound');
-  if (!('speechSynthesis' in window)) return;
-  const on = () => sound.getAttribute('aria-pressed') === 'true';
-  let timer = 0;
-  const say = () => {
-    clearTimeout(timer);
-    // wait a moment so scrolling past chapters doesn't stutter through them
-    timer = setTimeout(() => {
-      if (!on() || !line.textContent) return;
-      speechSynthesis.cancel();
-      const words = new SpeechSynthesisUtterance(line.textContent.replace(/·/g, ','));
-      words.rate = 1.08;
-      words.pitch = 0.95;
-      speechSynthesis.speak(words);
-    }, 450);
-  };
-  new MutationObserver(say).observe(line, { childList: true });
-  sound.addEventListener('click', () => (on() ? say() : speechSynthesis.cancel()));
-}
 
 export function setupPhoto(renderer, scene, camera) {
   return () => {

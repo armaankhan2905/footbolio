@@ -187,6 +187,7 @@ async function boot() {
     console.error(err);
     setFacts(true);
     $('#facts').hidden = true;
+    $('#sound').hidden = true;
   }
   $('#loader').classList.add('done');
 }

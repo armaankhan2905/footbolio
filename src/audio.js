@@ -1,6 +1,11 @@
-// Crowd ambience, cheer and kick, synthesised so there are no files to download.
+// Cheer, whistle and kick, synthesised so there are no files to download.
+// Nothing plays in between: a constant crowd hum just sounded like static.
+// Sound is on unless the visitor has switched it off. Browsers only let a page
+// make noise after a click, tap or key press, so it starts at the first one.
+import { store } from './extras/hub.js';
+
 export function createAudio(button) {
-  let ctx, crowd, on = false;
+  let ctx, crowd, on = store.get('sound', true);
 
   function init() {
     ctx = new AudioContext();
@@ -12,47 +17,80 @@ export function createAudio(button) {
       data[i] = last * 3;
     }
     const source = new AudioBufferSourceNode(ctx, { buffer, loop: true });
-    const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 620, Q: 0.6 });
+    const filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 750, Q: 0.4 });
     crowd = new GainNode(ctx, { gain: 0 });
     source.connect(filter).connect(crowd).connect(ctx.destination);
     source.start();
   }
 
-  button.onclick = () => {
-    if (!ctx) init();
-    on = !on;
+  // nothing should be heard from a background tab or the plain-page view
+  const quiet = () => document.hidden || document.body.classList.contains('facts');
+
+  function apply() {
+    if (!ctx) return;
+    if (quiet()) {
+      ctx.suspend();
+      return;
+    }
     ctx.resume();
     crowd.gain.cancelScheduledValues(ctx.currentTime);
-    crowd.gain.setTargetAtTime(on ? 0.12 : 0, ctx.currentTime, 0.3);
-    button.textContent = on ? 'Sound on' : 'Sound off';
+    crowd.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  }
+
+  function label() {
+    button.querySelector('i').textContent = on ? '🔊' : '🔇';
+    button.querySelector('span').textContent = on ? 'Sound on' : 'Sound off';
     button.setAttribute('aria-pressed', on);
+    button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+  }
+
+  const gestures = ['pointerdown', 'pointerup', 'keydown', 'click'];
+  function unlock(e) {
+    // the sound button handles its own clicks
+    if (!on || button.contains(e.target)) return;
+    if (!ctx) init();
+    apply();
+    if (ctx.state === 'running') gestures.forEach((g) => removeEventListener(g, unlock, true));
+  }
+  gestures.forEach((g) => addEventListener(g, unlock, true));
+  document.addEventListener('visibilitychange', apply);
+  new MutationObserver(apply).observe(document.body, { attributeFilter: ['class'] });
+
+  button.onclick = () => {
+    on = !on;
+    store.set('sound', on);
+    if (on && !ctx) init();
+    label();
+    apply();
   };
+  label();
 
   return {
     cheer() {
-      if (!on) return;
+      if (!on || !ctx) return;
       const t = ctx.currentTime;
-      crowd.gain.setTargetAtTime(0.7, t, 0.08);
-      crowd.gain.setTargetAtTime(0.12, t + 1.6, 0.8);
+      crowd.gain.cancelScheduledValues(t);
+      crowd.gain.setTargetAtTime(0.11, t, 0.18); // swell in
+      crowd.gain.setTargetAtTime(0, t + 0.8, 0.35); // and die away
     },
     whistle() {
-      if (!on) return;
+      if (!on || !ctx) return;
       const t = ctx.currentTime;
       for (const [start, length] of [[0, 0.16], [0.22, 0.34]]) {
         const osc = new OscillatorNode(ctx, { type: 'square', frequency: 2150 });
         const trill = new OscillatorNode(ctx, { frequency: 34 });
         const depth = new GainNode(ctx, { gain: 120 });
-        const gain = new GainNode(ctx, { gain: 0.045 });
+        const gain = new GainNode(ctx, { gain: 0.016 });
         trill.connect(depth).connect(osc.frequency);
         osc.connect(gain).connect(ctx.destination);
         for (const n of [osc, trill]) { n.start(t + start); n.stop(t + start + length); }
       }
     },
     kick() {
-      if (!on) return;
+      if (!on || !ctx) return;
       const t = ctx.currentTime;
       const osc = new OscillatorNode(ctx, { type: 'sine', frequency: 150 });
-      const gain = new GainNode(ctx, { gain: 0.6 });
+      const gain = new GainNode(ctx, { gain: 0.25 });
       osc.frequency.exponentialRampToValueAtTime(45, t + 0.14);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
       osc.connect(gain).connect(ctx.destination);

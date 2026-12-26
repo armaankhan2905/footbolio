@@ -15,7 +15,7 @@ import { createAtmosphere } from './scene/atmosphere.js';
 import { createScenery } from './scene/scenery.js';
 import { createSpectacle } from './scene/spectacle.js';
 import { emit, on } from './extras/hub.js';
-import { setupPhoto } from './extras/media.js';
+import { setupCommentator, setupPhoto } from './extras/media.js';
 
 const $ = (s) => document.querySelector(s);
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -76,6 +76,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   setupCard(renderer);
   const scenery = createScenery(stations);
   const spectacle = createSpectacle(scene, coarse);
+  setupCommentator();
   const savePhoto = setupPhoto(renderer, scene, camera);
   on('filter', (keep) => stations[3].bench(keep));
   const pickProp = (list, key) => ray.intersectObjects(list, true)[0]?.object.userData[key] ?? -1;

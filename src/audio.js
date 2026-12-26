@@ -1,8 +1,10 @@
-// Cheer, whistle and kick, synthesised so there are no files to download.
-// Nothing plays in between: a constant crowd hum just sounded like static.
+// Crowd ambience, cheer and kick, synthesised so there are no files to download.
 // Sound is on unless the visitor has switched it off. Browsers only let a page
 // make noise after a click, tap or key press, so it starts at the first one.
 import { store } from './extras/hub.js';
+
+// the background crowd sits far under everything else (it was 0.12, which hissed)
+const HUM = 0.018;
 
 export function createAudio(button) {
   let ctx, crowd, on = store.get('sound', true);
@@ -17,7 +19,7 @@ export function createAudio(button) {
       data[i] = last * 3;
     }
     const source = new AudioBufferSourceNode(ctx, { buffer, loop: true });
-    const filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 750, Q: 0.4 });
+    const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 620, Q: 0.6 });
     crowd = new GainNode(ctx, { gain: 0 });
     source.connect(filter).connect(crowd).connect(ctx.destination);
     source.start();
@@ -30,11 +32,12 @@ export function createAudio(button) {
     if (!ctx) return;
     if (quiet()) {
       ctx.suspend();
+      window.speechSynthesis?.cancel();
       return;
     }
     ctx.resume();
     crowd.gain.cancelScheduledValues(ctx.currentTime);
-    crowd.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    crowd.gain.setTargetAtTime(on ? HUM : 0, ctx.currentTime, 0.3);
   }
 
   function label() {
@@ -69,9 +72,8 @@ export function createAudio(button) {
     cheer() {
       if (!on || !ctx) return;
       const t = ctx.currentTime;
-      crowd.gain.cancelScheduledValues(t);
-      crowd.gain.setTargetAtTime(0.11, t, 0.18); // swell in
-      crowd.gain.setTargetAtTime(0, t + 0.8, 0.35); // and die away
+      crowd.gain.setTargetAtTime(0.7, t, 0.08);
+      crowd.gain.setTargetAtTime(HUM, t + 1.6, 0.8);
     },
     whistle() {
       if (!on || !ctx) return;
@@ -80,7 +82,7 @@ export function createAudio(button) {
         const osc = new OscillatorNode(ctx, { type: 'square', frequency: 2150 });
         const trill = new OscillatorNode(ctx, { frequency: 34 });
         const depth = new GainNode(ctx, { gain: 120 });
-        const gain = new GainNode(ctx, { gain: 0.016 });
+        const gain = new GainNode(ctx, { gain: 0.045 });
         trill.connect(depth).connect(osc.frequency);
         osc.connect(gain).connect(ctx.destination);
         for (const n of [osc, trill]) { n.start(t + start); n.stop(t + start + length); }
@@ -90,7 +92,7 @@ export function createAudio(button) {
       if (!on || !ctx) return;
       const t = ctx.currentTime;
       const osc = new OscillatorNode(ctx, { type: 'sine', frequency: 150 });
-      const gain = new GainNode(ctx, { gain: 0.25 });
+      const gain = new GainNode(ctx, { gain: 0.6 });
       osc.frequency.exponentialRampToValueAtTime(45, t + 0.14);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
       osc.connect(gain).connect(ctx.destination);

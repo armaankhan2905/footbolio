@@ -1,8 +1,8 @@
-// A stylised Armaan: textured fringe with faded sides, short beard, navy zip
-// hoodie over a white tee, dark jeans. Faces +Z.
+// A stylised Armaan in a blue-and-garnet number 10 kit, his own name on the back.
+// Faces +Z.
 import * as THREE from 'three';
 import { makeHead } from './head.js';
-import { lambert, basic, mesh, textPlane, blobShadow, damp, bake, DISPLAY } from './util.js';
+import { lambert, basic, mesh, textPlane, canvasTexture, fitText, blobShadow, damp, bake, DISPLAY } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -18,15 +18,45 @@ function limb(rTop, rBottom, length, mat, parent) {
   return g;
 }
 
+const BLUE = '#0a4da2', GARNET = '#a8123e', GOLD = '#ffcb2f';
+
+// The shirt is painted flat and wrapped around the torso: u = 0 is the middle of
+// the chest, u = 0.5 the middle of the back.
+function shirtTexture({ stripes, ink, back }) {
+  return canvasTexture(2048, 1024, (g, w, h) => {
+    const bands = 10, step = w / bands;
+    for (let i = 0; i <= bands; i++) {
+      g.fillStyle = stripes[i % stripes.length];
+      g.fillRect((i - 0.5) * step, 0, step + 1, h);
+    }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(8,14,40,.55)'; g.lineWidth = 12; g.fillStyle = ink;
+    const print = (text, x, y, width, size) => {
+      g.font = `${size}px ${DISPLAY}`;
+      g.strokeText(text, x, y, width);
+      fitText(g, text, x, y, width, size);
+    };
+    const [name, number] = back;
+    print(name, w / 2, h * 0.27, 430, 122);
+    print(number, w / 2, h * 0.57, 360, 345);
+    // small number and initials on the front (no club or sponsor marks)
+    print(number, 0, h * 0.53, 150, 135);
+    print(number, w, h * 0.53, 150, 135);
+    print('AK', 150, h * 0.27, 110, 76);
+  });
+}
+
+const cloth = (texture) => new THREE.MeshLambertMaterial({ map: texture, emissive: 0x3c3c3c, emissiveMap: texture });
+
 export function createPlayer(options = {}) {
   const look = {
-    skin: 0xe4b08a, hoodie: 0x1c2740, jeans: 0x222a3d, shoe: 0xf1f1f4, shirt: 0xf2f2f4,
-    fullHair: true, beard: true, badge: 'AK', back: ['ARMAAN', '10'], ...options,
+    skin: 0xe4b08a, stripes: [BLUE, GARNET], ink: GOLD, sleeves: [BLUE, GARNET], shorts: 0x0c3d86,
+    socks: 0x0a4da2, band: 0xa8123e, shoe: 0xf4f4f7, fullHair: true, beard: true, back: ['ARMAAN', '10'], ...options,
   };
   const skin = lambert(look.skin, { emissive: new THREE.Color(look.skin).multiply(new THREE.Color(0x706660)) });
-  const hoodie = lambert(look.hoodie, { emissive: 0x070a14 });
-  const trim = lambert(0x2b3a5c, { emissive: 0x070a14 });
-  const jeans = lambert(look.jeans, { emissive: 0x05070c });
+  const solid = (color) => lambert(color, { emissive: new THREE.Color(color).multiplyScalar(0.12) });
+  const shorts = solid(look.shorts), socks = solid(look.socks), band = solid(look.band), gold = solid(look.ink);
+  const collar = solid(look.shorts);
   const shoe = lambert(look.shoe, { emissive: 0x222222 });
 
   const root = new THREE.Group();
@@ -38,93 +68,73 @@ export function createPlayer(options = {}) {
   hips.position.y = 0.98;
   body.add(hips);
 
-  const pelvis = mesh(new THREE.CylinderGeometry(0.17, 0.155, 0.16, 16), jeans, hips, 0, -0.02, 0);
+  const pelvis = mesh(new THREE.CylinderGeometry(0.172, 0.17, 0.18, 20), shorts, hips, 0, -0.03, 0);
   pelvis.scale.z = 0.72;
 
   const legs = [1, -1].map((s) => {
-    const hip = limb(0.092, 0.072, 0.44, jeans, hips);
+    const hip = limb(0.09, 0.068, 0.44, skin, hips);
     hip.position.set(s * 0.093, -0.05, 0);
-    const knee = limb(0.072, 0.056, 0.43, jeans, hip);
+    // loose shorts with a side stripe, stopping just above the knee
+    mesh(new THREE.CylinderGeometry(0.104, 0.092, 0.31, 18), shorts, hip, 0, -0.15, 0);
+    mesh(new THREE.SphereGeometry(0.102, 16, 10), shorts, hip);
+    mesh(new THREE.BoxGeometry(0.012, 0.3, 0.035), band, hip, s * 0.096, -0.15, 0);
+    if (s > 0) {
+      const n = textPlane(0.07, 0.07, (g, w, h) => {
+        g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = `${h * 0.8}px ${DISPLAY}`; g.fillText(look.back[1], w / 2, h / 2);
+      }, { res: 600 });
+      n.position.set(0.012, -0.23, 0.101);
+      hip.add(n);
+    }
+    const knee = limb(0.066, 0.052, 0.43, skin, hip);
     knee.position.y = -0.44;
+    // long socks up to the knee
+    mesh(new THREE.CylinderGeometry(0.073, 0.057, 0.36, 18), socks, knee, 0, -0.25, 0);
+    mesh(new THREE.CylinderGeometry(0.0755, 0.074, 0.035, 18), band, knee, 0, -0.09, 0);
+    mesh(new THREE.CylinderGeometry(0.0745, 0.073, 0.014, 18), gold, knee, 0, -0.118, 0);
     const foot = new THREE.Group();
     foot.position.y = -0.43;
     knee.add(foot);
     const top = mesh(new THREE.CapsuleGeometry(0.066, 0.13, 4, 12), shoe, foot, 0, -0.025, 0.055);
     top.rotation.x = Math.PI / 2;
     top.scale.set(1.05, 1, 0.82);
-    mesh(new THREE.BoxGeometry(0.135, 0.03, 0.265), lambert(0x3d7bff, { emissive: 0x10224a }), foot, 0, -0.072, 0.055);
+    mesh(new THREE.BoxGeometry(0.135, 0.03, 0.265), gold, foot, 0, -0.072, 0.055);
     return { hip, knee, foot };
   });
 
   const torso = new THREE.Group();
   hips.add(torso);
-  const profile = [[0.001, 0], [0.165, 0], [0.175, 0.05], [0.17, 0.17], [0.208, 0.33], [0.243, 0.45], [0.232, 0.53], [0.162, 0.6], [0.075, 0.63], [0.001, 0.63]]
+  const profile = [[0.001, 0], [0.176, 0], [0.178, 0.05], [0.17, 0.17], [0.208, 0.33], [0.243, 0.45], [0.232, 0.53], [0.162, 0.6], [0.085, 0.63], [0.001, 0.63]]
     .map(([x, y]) => new THREE.Vector2(x, y));
-  const chest = mesh(new THREE.LatheGeometry(profile, 24), hoodie, torso);
+  const shell = new THREE.LatheGeometry(profile, 48);
+  for (let i = 0; i < shell.attributes.position.count; i++) {
+    shell.attributes.uv.setY(i, shell.attributes.position.getY(i) / 0.63);
+  }
+  const chest = mesh(shell, cloth(shirtTexture(look)), torso);
   chest.scale.z = 0.68;
-  const hem = mesh(new THREE.TorusGeometry(0.168, 0.022, 8, 28), trim, torso, 0, 0.025, 0);
-  hem.rotation.x = Math.PI / 2;
-  hem.scale.y = 0.69;
-  // open collar with black tee, zipper, drawstrings, pocket seams
-  const vee = new THREE.BufferGeometry().setFromPoints([V(-0.062, 0.6, 0.096), V(0, 0.55, 0.13), V(0.062, 0.6, 0.096), V(-0.062, 0.6, 0.096), V(0, 0.455, 0.157), V(0, 0.55, 0.13), V(0, 0.55, 0.13), V(0, 0.455, 0.157), V(0.062, 0.6, 0.096)]);
-  vee.computeVertexNormals();
-  mesh(vee, lambert(look.shirt, { side: THREE.DoubleSide }), torso);
-  const metal = basic(0xb8c2d6);
-  mesh(tube([V(0, 0.45, 0.156), V(0, 0.33, 0.138), V(0, 0.17, 0.12), V(0, 0.04, 0.124)], 0.005), metal, torso);
-  mesh(new THREE.BoxGeometry(0.018, 0.038, 0.01), metal, torso, 0, 0.43, 0.165);
-  for (const s of [-1, 1]) {
-    mesh(tube([V(s * 0.06, 0.6, 0.12), V(s * 0.078, 0.52, 0.158), V(s * 0.072, 0.38, 0.15)], 0.006), trim, torso);
-    mesh(new THREE.SphereGeometry(0.011, 8, 6), metal, torso, s * 0.072, 0.375, 0.15);
-    mesh(tube([V(s * 0.035, 0.19, 0.122), V(s * 0.11, 0.13, 0.108), V(s * 0.14, 0.07, 0.09)], 0.005), trim, torso);
-  }
-  if (look.badge) {
-    const badge = textPlane(0.12, 0.06, (g, w, h) => {
-      g.fillStyle = '#dbe4ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `${h * 0.82}px ${DISPLAY}`; g.fillText(look.badge, w / 2, h / 2);
-    }, { res: 600 });
-    badge.position.set(-0.105, 0.43, 0.151);
-    badge.rotation.y = -0.42;
-    torso.add(badge);
-  }
-  if (look.back) {
-    const print = (text, w, h, y, z) => {
-      const m = textPlane(w, h, (g, cw, ch) => {
-        g.fillStyle = '#ffc93c'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = `${ch * 0.86}px ${DISPLAY}`; g.fillText(text, cw / 2, ch / 2 + 2);
-      }, { res: 600 });
-      m.position.set(0, y, z);
-      m.rotation.y = Math.PI;
-      torso.add(m);
-    };
-    print(look.back[0], 0.24, 0.07, 0.385, -0.158);
-    print(look.back[1], 0.2, 0.15, 0.25, -0.14);
-  }
-  // shoulder line
-  const yoke = mesh(new THREE.CapsuleGeometry(0.086, 0.33, 6, 14), hoodie, torso, 0, 0.51, -0.004);
+  // shoulder line and collar
+  const yoke = mesh(new THREE.CapsuleGeometry(0.076, 0.34, 6, 14), solid(look.sleeves[0]), torso, 0, 0.515, -0.006);
   yoke.rotation.z = Math.PI / 2;
   yoke.scale.z = 0.8;
-  // lowered hood
-  const hood = mesh(new THREE.TorusGeometry(0.11, 0.05, 10, 24), hoodie, torso, 0, 0.6, -0.035);
-  hood.rotation.x = Math.PI / 2 - 0.3;
-  const hoodBack = mesh(new THREE.SphereGeometry(0.11, 16, 12), hoodie, torso, 0, 0.53, -0.13);
-  hoodBack.scale.set(1.15, 0.95, 0.62);
+  const neckline = mesh(new THREE.TorusGeometry(0.092, 0.016, 10, 30), collar, torso, 0, 0.622, 0);
+  neckline.rotation.x = Math.PI / 2 + 0.12;
 
-  mesh(new THREE.CylinderGeometry(0.08, 0.092, 0.15, 20), skin, torso, 0, 0.665, -0.004);
-  const chain = mesh(new THREE.TorusGeometry(0.074, 0.006, 6, 30), basic(0xd9dde6), torso, 0, 0.615, 0.022);
-  chain.rotation.x = Math.PI / 2 + 0.42;
+  mesh(new THREE.CylinderGeometry(0.076, 0.09, 0.13, 20), skin, torso, 0, 0.65, -0.004);
   const head = makeHead(skin, look);
-  head.position.y = 0.89;
-  head.scale.setScalar(1.18);
+  head.position.y = 0.868;
+  head.scale.setScalar(1.14);
   torso.add(head);
 
-  const arms = [1, -1].map((s) => {
-    const shoulder = limb(0.082, 0.058, 0.3, hoodie, torso);
+  const arms = [1, -1].map((s, i) => {
+    const sleeve = solid(look.sleeves[i]);
+    const shoulder = limb(0.066, 0.05, 0.3, skin, torso);
     shoulder.position.set(s * 0.252, 0.51, 0);
-    const elbow = limb(0.056, 0.043, 0.17, hoodie, shoulder);
+    // short sleeve with a cuff
+    mesh(new THREE.SphereGeometry(0.084, 16, 12), sleeve, shoulder);
+    mesh(new THREE.CylinderGeometry(0.084, 0.064, 0.2, 18), sleeve, shoulder, 0, -0.1, 0);
+    mesh(new THREE.CylinderGeometry(0.0665, 0.065, 0.022, 18), collar, shoulder, 0, -0.2, 0);
+    const elbow = limb(0.05, 0.033, 0.28, skin, shoulder);
     elbow.position.y = -0.3;
-    // sleeves pushed up, forearm showing
-    mesh(new THREE.TorusGeometry(0.043, 0.013, 8, 18), trim, elbow, 0, -0.17, 0).rotation.x = Math.PI / 2;
-    mesh(new THREE.CylinderGeometry(0.04, 0.029, 0.12, 10), skin, elbow, 0, -0.23, 0);
     const hand = new THREE.Group();
     hand.position.y = -0.33;
     elbow.add(hand);

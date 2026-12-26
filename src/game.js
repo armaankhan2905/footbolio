@@ -94,7 +94,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
 
   const hero = createPlayer();
   scene.add(hero.root);
-  const keeper = createPlayer({ hoodie: 0xff7a2f, jeans: 0x14161f, shoe: 0xffc93c, fullHair: false, beard: false, badge: '1', back: ['KEEPER', '1'], skin: 0xc68b66 });
+  const keeper = createPlayer({ stripes: ['#ff7a2f'], ink: '#14161f', sleeves: ['#ff7a2f', '#ff7a2f'], shorts: 0x14161f, socks: 0xff7a2f, band: 0x14161f, shoe: 0x22252e, fullHair: false, beard: false, back: ['KEEPER', '1'], skin: 0xc68b66 });
   keeper.root.position.set(0, 0, -LAST * SPACING + GOAL.z + 0.35);
   scene.add(keeper.root);
 

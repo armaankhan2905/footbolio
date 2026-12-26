@@ -9,12 +9,12 @@ const g = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
 // Point on the head for a unit direction. +Z is the face.
 function surface(d, out) {
   const { x, y, z } = d;
-  out.set(x * 0.158, y * 0.176, z * 0.164);
+  out.set(x * 0.144, y * 0.187, z * 0.16);
   if (y < 0) {
     const k = -y;
-    out.x *= 1 - 0.17 * k ** 2.2 + 0.085 * g(y, -0.68, 0.2); // square jaw
+    out.x *= 1 - 0.23 * k ** 2 + 0.07 * g(y, -0.66, 0.17); // lean cheeks, defined jaw
     out.z *= 1 - 0.05 * k * k;
-    if (k > 0.84) out.y = -0.176 * (0.84 + (k - 0.84) * 0.6); // flat-bottomed chin
+    if (k > 0.84) out.y = -0.187 * (0.84 + (k - 0.84) * 0.6); // flat-bottomed chin
   }
   const front = smoothstep(z, 0.15, 0.7);
   if (front > 0) {
@@ -199,7 +199,7 @@ function hair(look, full) {
     const depth = y - line;
     const cover = smoothstep(depth, -0.015, full ? 0.2 : 0.1);
     const top = smoothstep(y, 0.3, 0.9);
-    let volume = 0.05;
+    let volume = 0.035;
     let ridge = 0;
     const lift = g(y, 0.74, 0.24) * smoothstep(z, 0.1, 0.75);
     if (full) {
@@ -231,11 +231,11 @@ export function makeHead(skinMat, look) {
   const inner = new THREE.MeshLambertMaterial({ color: new THREE.Color(look.skin).multiplyScalar(0.72), emissive: 0x2a150c });
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.034, 20, 14), skinMat);
-    ear.position.set(s * 0.156, -0.008, -0.012);
+    ear.position.set(s * 0.143, -0.008, -0.012);
     ear.scale.set(0.38, 1.0, 0.72);
     ear.rotation.y = s * 0.25;
     const hollow = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0045, 8, 20, Math.PI * 1.5), inner);
-    hollow.position.set(s * 0.17, -0.006, -0.012);
+    hollow.position.set(s * 0.156, -0.006, -0.012);
     hollow.rotation.set(0, s * (Math.PI / 2 + 0.2), s > 0 ? -0.8 : -0.8);
     head.add(ear, hollow);
   }

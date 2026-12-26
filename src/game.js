@@ -6,7 +6,7 @@ import { createStadium, SPACING } from './scene/stadium.js';
 import { createStations, GOAL } from './scene/stations.js';
 import { createPlayer } from './scene/player.js';
 import { makeBall, blobShadow, damp, clamp, smooth, glow } from './scene/util.js';
-import { squad } from './data.js';
+import { squad, certificates } from './data.js';
 import { createAudio } from './audio.js';
 import { createBeams, createMotes, createFireworks } from './scene/fx.js';
 import { setupCard } from './card.js';
@@ -21,6 +21,7 @@ const SHOTS = [
   { cam: [0.2, 2.9, 9.4], look: [0.2, 2.35, -1.6], player: [-2.5, 0, -0.6], face: 0.2, pose: 'present', shift: 0.19, wide: 1.22 },
   { cam: [0, 12.2, 14.4], look: [0, 0.4, 0], player: [0, 0, 6], face: 0, pose: 'captain', shift: 0.18 },
   { cam: [0, 3.5, 10.4], look: [0, 1.5, -1], player: [-0.8, 0, 0.9], face: 0.08, pose: 'lift', shift: 0.2, wide: 1.12 },
+  { cam: [0, 3.1, 10.2], look: [0, 2.75, -1.5], player: [0, 0, 0.9], face: 0, pose: 'proud', shift: 0.2, wide: 1.45 },
   { cam: [0, 2.9, 8.8], look: [0, 2.1, 0], player: [0, 0, 0], face: 0, pose: 'juggle', shift: 0.19 },
   { cam: [0.5, 2.7, 8], look: [0, 1.35, -3], player: [-0.62, 0, 2.05], face: Math.PI - 0.32, pose: 'ready', shift: 0.18 },
 ];
@@ -31,6 +32,7 @@ const LINES = [
   'Three semesters, three jumps: 9.00, 9.70, a perfect 10.',
   'Ten projects in a 4-3-3. Tap any shirt.',
   'Silverware time! Top 10 at Google Cloud’s HackSprint.',
+  'Seven certificates on the wall. Tap one to verify it.',
   'Training never stops: Python, Java, React, AI.',
   'Penalty! The whole stadium is watching you.',
 ];
@@ -40,12 +42,14 @@ const MORE = [
   'Open a semester on the left for every subject and grade.',
   'PhishShield up front: he built its scoring engine.',
   'Nine hackathons entered and the season isn’t over.',
+  'Two Microsoft Azure fundamentals among them.',
   '100+ LeetCode reps and counting.',
   'Top corner is hard for the keeper. Just saying.',
 ];
 // extra camera height mid-run, to clear the boards and trophies he passes
-const LIFT = [0, 0, 5, 0, 2.4, 0, 0];
-const HALVES = ['KICK OFF', 'ACADEMY', 'FIRST HALF', 'THE SQUAD', 'TROPHIES', 'TRAINING', 'FULL TIME'];
+const LIFT = [0, 0, 5, 0, 2.4, 0, 0, 0];
+const CERTS = 5, LAST = 7; // chapter numbers
+const HALVES = ['KICK OFF', 'ACADEMY', 'FIRST HALF', 'THE SQUAD', 'TROPHIES', 'CERTIFIED', 'TRAINING', 'FULL TIME'];
 
 export function startGame({ openProject, chapterProgress, timeline, reducedMotion }) {
   const canvas = $('#stage');
@@ -91,7 +95,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const hero = createPlayer();
   scene.add(hero.root);
   const keeper = createPlayer({ hoodie: 0xff7a2f, jeans: 0x14161f, shoe: 0xffc93c, fullHair: false, beard: false, badge: '1', back: ['KEEPER', '1'], skin: 0xc68b66 });
-  keeper.root.position.set(0, 0, -6 * SPACING + GOAL.z + 0.35);
+  keeper.root.position.set(0, 0, -LAST * SPACING + GOAL.z + 0.35);
   scene.add(keeper.root);
 
   // the cup Armaan holds overhead in the trophy room
@@ -149,8 +153,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   }
 
   // ---------- penalty ----------
-  const goalZ = -6 * SPACING + GOAL.z;
-  const spot = vec(0, 0.17, -6 * SPACING + GOAL.spotZ);
+  const goalZ = -LAST * SPACING + GOAL.z;
+  const spot = vec(0, 0.17, -LAST * SPACING + GOAL.spotZ);
   const shot = { state: 'ready', time: 0, aim: vec(0, 1, goalZ), save: false, dive: 0, on: true, goals: 0, taken: 0 };
   let cheer = 0;
 
@@ -162,7 +166,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   }
 
   function shoot(x = (Math.random() - 0.5) * 5.6, y = 0.3 + Math.random() * 1.9) {
-    if (shot.state !== 'ready' || sNow < 5.9) return;
+    if (shot.state !== 'ready' || sNow < LAST - 0.1) return;
     shot.aim.set(clamp(x, -4, 4), clamp(y, 0.18, 3.2), goalZ - 0.4);
     shot.on = Math.abs(x) < GOAL.halfWidth - 0.15 && y < GOAL.height - 0.12;
     shot.save = shot.on && Math.random() < (Math.abs(x) > 2.1 || y > 1.7 ? 0.12 : 0.45);
@@ -181,7 +185,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       const scored = shot.on && !shot.save;
       if (scored) {
         shot.goals++; cheer = 1; audio.cheer();
-        stations[6].ripple(shot.aim.x, shot.aim.y);
+        stations[LAST].ripple(shot.aim.x, shot.aim.y);
         burst(vec(0, 2, goalZ + 1));
         if (!reducedMotion) for (let k = 0; k < 5; k++) setTimeout(volley, k * 260);
         flash(shot.goals % 3 === 0 ? 'HAT-TRICK!' : 'GOOOAL!', '#ffc93c');
@@ -189,7 +193,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
         flash(shot.save ? 'SAVED!' : 'WIDE!', '#ff7a8c');
       }
       $('#score').textContent = `${shot.goals} scored / ${shot.taken} taken`;
-      stations[6].setScore(shot.goals, shot.taken);
+      stations[LAST].setScore(shot.goals, shot.taken);
       $('#commentary').textContent = scored ? 'WHAT A FINISH! Now sign the captain below.' : shot.save ? 'Big save. Go again!' : 'Just wide. Go again!';
     } else if (shot.state === 'result' && shot.time > 2) {
       shot.state = 'ready'; shot.time = 0;
@@ -228,6 +232,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const faces = stations[3].cards.map((c) => c.face);
   const pickCard = () => ray.intersectObjects(faces, false)[0]?.object.userData.project ?? -1;
   function hoverCard(i) { stations[3].setHover(i); }
+  const pickCertificate = () => ray.intersectObjects(stations[CERTS].faces, false)[0]?.object.userData.certificate ?? -1;
   const look = { x: 0, y: 0 };
 
   addEventListener('pointermove', (e) => {
@@ -247,7 +252,19 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
         tip.style.top = `${e.clientY}px`;
         tip.style.opacity = 1;
       }
-    } else if (sNow > 5.9) canvas.classList.add('aim');
+    } else if (Math.abs(sNow - CERTS) < 0.2) {
+      setRay(e);
+      const i = pickCertificate();
+      stations[CERTS].setHover(i);
+      if (i >= 0) {
+        const c = certificates[i];
+        if (c.url) canvas.classList.add('pick');
+        tip.textContent = c.url ? `${c.title} — tap to verify` : `${c.title} — ${c.by}`;
+        tip.style.left = `${clamp(e.clientX, 170, window.innerWidth - 170)}px`;
+        tip.style.top = `${e.clientY}px`;
+        tip.style.opacity = 1;
+      }
+    } else if (sNow > LAST - 0.1) canvas.classList.add('aim');
   });
   canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', (e) => {
@@ -258,7 +275,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     } else if (Math.abs(sNow - 3) < 0.2) {
       const i = pickCard();
       if (i >= 0) { tip.style.opacity = 0; openProject(i); }
-    } else if (sNow < 5.9) {
+    } else if (Math.abs(sNow - CERTS) < 0.2 && pickCertificate() >= 0) {
+      const { url } = certificates[pickCertificate()];
+      if (url) window.open(url, '_blank', 'noopener');
+    } else if (sNow < LAST - 0.1) {
       if (ray.intersectObject(hero.root, true).length) {
         hop = 1.6; cheer = Math.max(cheer, 0.6); audio.cheer();
         $('#commentary').textContent = SHOUTS[shout++ % SHOUTS.length];
@@ -324,12 +344,14 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     if (near !== active) {
       active = near;
       idle = 0; chatter = 0;
+      $("#tip").style.opacity = 0; // hover labels belong to the chapter just left
+      canvas.classList.remove("pick", "aim");
       timeline.forEach((el, k) => el.classList.toggle('on', k === near));
       $('#commentary').textContent = LINES[near];
       $('#half').textContent = HALVES[near];
       if (!reducedMotion) animate($('#commentary'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.35 });
     }
-    $('#clock').textContent = `${String(Math.round((sNow / 6) * 90)).padStart(2, '0')}'`;
+    $('#clock').textContent = `${String(Math.round((sNow / LAST) * 90)).padStart(2, '0')}'`;
 
     // camera
     camPos.lerpVectors(a.cam, b.cam, f);
@@ -340,7 +362,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     camPos.sub(camLook).multiplyScalar(narrow ? back * THREE.MathUtils.lerp(a.wide ?? 1, b.wide ?? 1, f) : back).add(camLook);
     if (!coarse && !reducedMotion) { camPos.x += look.x * 0.45; camPos.y -= look.y * 0.25; }
     // lean in while the penalty is being taken
-    const live = near === 6 && (shot.state === 'flying' || (shot.state === 'result' && shot.time < 1.4));
+    const live = near === LAST && (shot.state === 'flying' || (shot.state === 'result' && shot.time < 1.4));
     zoom = damp(zoom, live && !reducedMotion ? 1 : 0, 4, dt);
     if (zoom > 0.001) {
       camPos.lerp(tmp.set(1.5 + shot.aim.x * 0.2, 2.7, goalZ + 11), zoom * 0.7);
@@ -376,7 +398,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     hero.root.rotation.y = facing;
 
     let pose = shots[near].pose;
-    if (near === 6) {
+    if (near === LAST) {
       if (shot.state === 'windup') pose = 'windup';
       else if (shot.state === 'flying' || (shot.state === 'result' && shot.time < 0.3)) pose = 'strike';
       else if (shot.state === 'result') pose = shot.on && !shot.save ? 'cheer' : 'idle';
@@ -407,7 +429,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     // the ball
     const sin = Math.sin(facing), cos = Math.cos(facing);
     const local = (side, forward, y) => ballPos.set(heroPos.x + cos * side + sin * forward, y, heroPos.z - sin * side + cos * forward);
-    if (near === 6 && !running) {
+    if (near === LAST && !running) {
       if (shot.state === 'ready' || shot.state === 'windup') ballPos.copy(spot);
       else if (shot.state === 'flying') {
         const u = shot.time / 0.62;
@@ -438,7 +460,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     ballShadow.position.set(ballPos.x, heroPos.y + 0.014, ballPos.z);
 
     // keeper
-    if (sNow > 4.5) {
+    if (sNow > LAST - 1.5) {
       const diving = shot.state === 'flying' || (shot.state === 'result' && shot.time < 1.2);
       const kx = diving ? shot.dive : Math.sin(t * 1.7) * 0.5;
       keeper.root.position.x = damp(keeper.root.position.x, kx, diving ? 7 : 3, dt);
@@ -447,7 +469,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       keeper.root.position.y = damp(keeper.root.position.y, diving ? clamp(shot.aim.y - 1, 0.1, 0.9) : 0, 8, dt);
       keeper.update(dt, t + 3, diving ? 'dive' : 'keeper', 0, 14);
     }
-    keeper.root.visible = sNow > 4.5;
+    keeper.root.visible = sNow > LAST - 1.5;
     stepShot(dt);
     stepConfetti(dt, t);
 

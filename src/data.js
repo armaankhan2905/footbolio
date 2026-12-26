@@ -91,13 +91,13 @@ export const hackathons = [
 ];
 
 export const certificates = [
-  ['Azure Data Fundamentals', 'Microsoft · DP-900', 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=wBMXG-2FMV'],
-  ['Azure AI Fundamentals', 'Microsoft', 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=CPGC-uTCL'],
-  ['Cybersecurity for Everyone', 'University of Maryland', 'https://www.coursera.org/verify/CO542NI79NQ3'],
-  ['Claude Code in Action', 'Claude Academy', 'https://academy.claude.com/verify/60388289ae43975c963069cde4e6b4f5'],
-  ['Intro to Model Context Protocol', 'Claude Academy', 'https://academy.claude.com/verify/cd75c19483d1ec447d4472ccd3dc8b98'],
-  ['From Tokens to Transformers', 'IIT Guwahati'],
-  ['Python Fundamentals', 'Infosys Springboard'],
+  { title: 'Azure Data Fundamentals', by: 'Microsoft · DP-900', date: 'Sep 2026', color: '#1f9c72', url: 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=wBMXG-2FMV' },
+  { title: 'Azure AI Fundamentals', by: 'Microsoft', date: 'Nov 2025', color: '#2f8fd0', url: 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=CPGC-uTCL' },
+  { title: 'Cybersecurity for Everyone', by: 'University of Maryland · Coursera', date: 'Aug 2026', color: '#d9536d', url: 'https://www.coursera.org/verify/CO542NI79NQ3' },
+  { title: 'From Tokens to Transformers', by: 'IIT Guwahati', date: 'Nov 2026', color: '#1d4f8c' },
+  { title: 'Claude Code in Action', by: 'Claude Academy', date: 'Oct 2026', color: '#629987', url: 'https://academy.claude.com/verify/60388289ae43975c963069cde4e6b4f5' },
+  { title: 'Intro to Model Context Protocol', by: 'Claude Academy', date: 'Oct 2026', color: '#8a6fd1', url: 'https://academy.claude.com/verify/cd75c19483d1ec447d4472ccd3dc8b98' },
+  { title: 'Python Fundamentals', by: 'Infosys Springboard', date: 'Oct 2025', color: '#d8962a' },
 ];
 
 export const skills = [

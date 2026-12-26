@@ -6,7 +6,7 @@ import { SPACING } from './stadium.js';
 export function createBeams(scene) {
   const cones = [];
   const up = new THREE.Vector3(0, 1, 0);
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 8; k++) {
     for (const side of [-1, 1]) {
       const top = new THREE.Vector3(side * 33, 20.2, 4 - k * SPACING - 16);
       const foot = new THREE.Vector3(side * 9, 0, top.z + 5);

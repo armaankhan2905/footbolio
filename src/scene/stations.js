@@ -1,7 +1,7 @@
 // One prop set per chapter. Each builder returns { group, update(dt, t, p) }.
 import * as THREE from 'three';
 import { textPlane, fitText, glow, lambert, basic, mesh, blobShadow, canvasTexture, damp, DISPLAY, BODY } from './util.js';
-import { semesters, squad, trophies, skills } from '../data.js';
+import { semesters, squad, trophies, skills, certificates } from '../data.js';
 import { SPACING } from './stadium.js';
 
 const centre = (i) => new THREE.Vector3(0, 0, -i * SPACING);
@@ -261,9 +261,65 @@ function trophyStation(scene) {
   };
 }
 
-// ---------- 5 · training ground ----------
-function training(scene) {
+// ---------- 5 · certificate wall ----------
+function paper(c) {
+  return canvasTexture(512, 364, (g, w, h) => {
+    g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, w, h);
+    g.lineWidth = 16; g.strokeStyle = c.color; g.strokeRect(8, 8, w - 16, h - 16);
+    g.lineWidth = 2; g.strokeRect(28, 28, w - 56, h - 56);
+    g.textAlign = 'center'; g.fillStyle = c.color;
+    g.font = `800 19px ${BODY}`; g.fillText('CERTIFICATE OF COMPLETION', w / 2, 68);
+    // title on two balanced lines
+    const words = c.title.split(' ');
+    const cut = Math.ceil(words.length / 2);
+    g.fillStyle = '#10152b';
+    [words.slice(0, cut), words.slice(cut)].forEach((line, i) => fitText(g, line.join(' ').toUpperCase(), w / 2, 134 + i * 58, w - 80, 52));
+    g.fillStyle = '#4b5470'; fitText(g, c.by, w / 2, 238, w - 90, 25, BODY, 700);
+    g.textAlign = 'left'; g.font = `600 21px ${BODY}`; g.fillText(c.date, 52, 310);
+    if (c.url) {
+      g.textAlign = 'right'; g.fillStyle = c.color; g.font = `800 21px ${BODY}`; g.fillText('VERIFY ↗', w - 52, 310);
+    }
+    g.beginPath(); g.arc(w / 2, 296, 27, 0, Math.PI * 2); g.fillStyle = '#e9b83f'; g.fill();
+    g.fillStyle = '#6d4a0c'; g.textAlign = 'center'; g.font = `30px ${DISPLAY}`; g.fillText('★', w / 2, 307);
+  });
+}
+
+function certStation(scene) {
   const g = group(5, scene);
+  const wall = new THREE.Group();
+  g.add(wall);
+  const spots = [[-3.15, 4.2], [-1.05, 4.2], [1.05, 4.2], [3.15, 4.2], [-2.1, 2.68], [0, 2.68], [2.1, 2.68]];
+  const frames = certificates.map((c, i) => {
+    const [x, y] = spots[i];
+    const frame = new THREE.Group();
+    frame.position.set(x, y, -2.6 + Math.abs(x) * 0.12);
+    frame.rotation.y = -x * 0.06;
+    wall.add(frame);
+    mesh(new THREE.BoxGeometry(2.0, 1.45, 0.08), lambert(0x2a3561), frame, 0, 0, -0.05);
+    const face = mesh(new THREE.PlaneGeometry(1.9, 1.35), basic(0xffffff, { map: paper(c) }), frame);
+    face.userData.certificate = i;
+    return { frame, face, y, scale: 1 };
+  });
+  let hover = -1;
+  return {
+    group: g,
+    faces: frames.map((f) => f.face),
+    setHover(i) { hover = i; },
+    update(dt, t, p, near) {
+      // the frames drop in as he arrives and lift clear when he leaves
+      wall.position.y = Math.sqrt(Math.max(0, 1 - near)) * 9;
+      frames.forEach((f, i) => {
+        f.scale = damp(f.scale, hover === i ? 1.12 : 1, 10, dt);
+        f.frame.scale.setScalar(f.scale);
+        f.frame.position.y = f.y + Math.sin(t * 1.3 + i) * 0.035;
+      });
+    },
+  };
+}
+
+// ---------- 6 · training ground ----------
+function training(scene) {
+  const g = group(6, scene);
   const cone = new THREE.ConeGeometry(0.16, 0.36, 12);
   const orange = lambert(0xff7a2f, { emissive: 0x4a1c00 });
   for (let i = 0; i < 7; i++) {
@@ -310,11 +366,11 @@ function training(scene) {
   };
 }
 
-// ---------- 6 · penalty ----------
+// ---------- 7 · penalty ----------
 export const GOAL = { z: -5.5, halfWidth: 3.1, height: 2.45, spotZ: 1 };
 
 function goalStation(scene) {
-  const g = group(6, scene);
+  const g = group(7, scene);
   const post = lambert(0xffffff, { emissive: 0x555a66 });
   const { z, halfWidth: hw, height: hh } = GOAL;
   for (const s of [-1, 1]) {
@@ -373,5 +429,5 @@ function goalStation(scene) {
 }
 
 export function createStations(scene) {
-  return [kickoff, school, college, squadStation, trophyStation, training, goalStation].map((f) => f(scene));
+  return [kickoff, school, college, squadStation, trophyStation, certStation, training, goalStation].map((f) => f(scene));
 }

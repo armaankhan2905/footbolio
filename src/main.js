@@ -24,8 +24,13 @@ $('#semesters').append(...semesters.map((s) => el('details', {},
   el('ul', {}, ...s.subjects.map(([name, grade]) => el('li', {}, el('span', { textContent: name }), el('b', { textContent: grade })))),
 )));
 $('#hackathons').append(...hackathons.map((h) => el('li', { textContent: h })));
-$('#certificates').append(...certificates.map(([title, by, url]) => el('li', {},
-  url ? link(url, title, '') : el('div', { textContent: title }), el('span', { textContent: by }))));
+$('#certificates').append(...certificates.map((c) => {
+  const item = el('li', {},
+    el('div', {}, el('b', { textContent: c.title }), el('span', { textContent: `${c.by} · ${c.date}` })),
+    c.url ? link(c.url, 'Verify ↗', 'verify') : '');
+  item.style.setProperty('--c', c.color);
+  return item;
+}));
 $('#skills').append(...skills.map((s) => {
   const row = el('div', {}, el('h3', { textContent: s.group }), el('ul', { className: 'tags' }, ...s.items.map((i) => el('li', { textContent: i }))));
   row.style.setProperty('--c', s.color);

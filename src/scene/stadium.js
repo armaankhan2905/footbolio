@@ -5,7 +5,7 @@ import { canvasTexture, textPlane, fitText, glow, lambert, basic, mesh, DISPLAY 
 
 export const SPACING = 36;
 const START = 34;
-const END = -6 * SPACING - 34;
+const END = -7 * SPACING - 34;
 const LENGTH = START - END;
 const MID = (START + END) / 2;
 
@@ -148,10 +148,10 @@ function banners(scene) {
 function floodlights(scene) {
   const lampGeo = new THREE.PlaneGeometry(0.55, 0.55);
   const lampMat = basic(0xf4f7ff, { side: THREE.DoubleSide });
-  const lamps = new THREE.InstancedMesh(lampGeo, lampMat, 14 * 12);
+  const lamps = new THREE.InstancedMesh(lampGeo, lampMat, 16 * 12);
   const m = new THREE.Object3D();
   let n = 0;
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 8; k++) {
     const z = 4 - k * SPACING - 16;
     for (const side of [-1, 1]) {
       mesh(new THREE.CylinderGeometry(0.22, 0.34, 20, 6), lambert(0x3a456b), scene, side * 34, 10, z);
@@ -229,7 +229,7 @@ function horizon() {
 
 // Gates between chapters that the camera runs through.
 function gates(scene) {
-  const labels = ['THE ACADEMY', 'FIRST HALF', 'THE SQUAD', 'TROPHY ROOM', 'TRAINING GROUND', 'FINAL WHISTLE'];
+  const labels = ['THE ACADEMY', 'FIRST HALF', 'THE SQUAD', 'TROPHY ROOM', 'CERTIFICATIONS', 'TRAINING GROUND', 'FINAL WHISTLE'];
   return labels.map((label, i) => {
     const gate = new THREE.Group();
     gate.position.z = -(i + 0.56) * SPACING;

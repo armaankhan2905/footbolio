@@ -115,6 +115,7 @@ function college(scene) {
       c.fillStyle = '#a9bbee'; c.font = `700 ${hh * 0.19}px ${BODY}`; c.fillText(`SEM ${s.sem} · SGPA`, w / 2, hh * 0.94);
     });
     p.add(cap);
+    bar.userData.semester = i;
     return { bar, cap, h, value: 0.01 };
   });
   const sb = board(6, 1.7, (c, w, h) => {
@@ -130,6 +131,7 @@ function college(scene) {
   g.add(sb);
   return {
     group: g,
+    pickables: pillars.map((pl) => pl.bar),
     update(dt, t, p, near) {
       pillars.forEach((pl, i) => {
         const target = near > 0.55 ? pl.h : 0.05;
@@ -175,7 +177,7 @@ function squadStation(scene) {
     const holder = new THREE.Group();
     holder.position.copy(formation(p.x, p.y));
     g.add(holder);
-    const face = mesh(new THREE.PlaneGeometry(1.75, 2.04), basic(0xffffff, { map: card(p), transparent: true, alphaTest: 0.05 }), holder, 0, 1.35, 0);
+    const face = mesh(new THREE.PlaneGeometry(1.75, 2.04), basic(0xffffff, { map: card(p), transparent: true, alphaTest: 0.02 }), holder, 0, 1.35, 0);
     face.userData.project = i;
     const ringMesh = mesh(new THREE.RingGeometry(0.55, 0.68, 32), basic(p.color, { transparent: true, opacity: 0.85, depthWrite: false }), holder, 0, 0.04, 0);
     ringMesh.rotation.x = -Math.PI / 2;
@@ -198,11 +200,38 @@ function squadStation(scene) {
     target.y = 0.25 + Math.sin(f * Math.PI) * 0.9;
   };
   let hover = -1;
+  let pass = null;
+  const passBall = mesh(new THREE.SphereGeometry(0.2, 14, 10), basic(0xffffff), g);
+  const passGlow = glow(0xffd25e, 1.3, 0.7);
+  passBall.add(passGlow);
+  passBall.visible = false;
   return {
     group: g,
     cards,
+    pass(i, done) {
+      if (!pass) pass = { i, u: 0, done };
+    },
     setHover(i) { hover = i; },
+    bench(keep) {
+      cards.forEach((cd, i) => {
+        cd.face.material.opacity = keep[i] ? 1 : 0.16;
+        cd.ring.visible = keep[i];
+      });
+    },
     update(dt, t, p, near, camera) {
+      if (pass) {
+        pass.u = Math.min(1, pass.u + dt * 2.2);
+        passBall.visible = true;
+        passBall.position.lerpVectors(new THREE.Vector3(0, 0.3, 5.6), cards[pass.i].holder.position, pass.u);
+        passBall.position.y = 0.3 + Math.sin(pass.u * Math.PI) * 1.5 + pass.u * 0.8;
+        hover = pass.i;
+        if (pass.u >= 1) {
+          const { done } = pass;
+          pass = null;
+          passBall.visible = false;
+          done();
+        }
+      }
       along(t * 1.15, ball.position);
       trail.forEach((s, i) => along(t * 1.15 - i * 0.045, s.position));
       cards.forEach((cd, i) => {
@@ -232,7 +261,7 @@ function cup(metal) {
 
 function trophyStation(scene) {
   const g = group(4, scene);
-  const slots = [[0, -2.6, 1.55], [-2.05, -2.0, 1.15], [2.05, -2.0, 0.95], [-3.7, -1.1, 0.75], [3.7, -1.1, 0.65]];
+  const slots = [[0, -2.6, 1.55], [-2.05, -2.0, 1.15], [2.05, -2.0, 0.95], [-3.45, -1.1, 0.75], [3.45, -1.1, 0.65]];
   const cups = trophies.map((t, i) => {
     const [x, z, h] = slots[i];
     mesh(new THREE.CylinderGeometry(0.62, 0.7, h, 6), lambert(0x1d2a55), g, x, h / 2, z);
@@ -253,10 +282,13 @@ function trophyStation(scene) {
     }, { res: 140 });
     plate.position.set(x, Math.max(0.42, h * 0.55), z + 0.74);
     g.add(plate);
+    c.traverse((o) => { o.userData.trophy = i; });
+    plate.userData.trophy = i;
     return c;
   });
   return {
     group: g,
+    pickables: cups,
     update(dt, t) { cups.forEach((c, i) => { c.rotation.y = Math.sin(t * 0.8 + i) * 0.5; }); },
   };
 }

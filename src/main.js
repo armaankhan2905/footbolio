@@ -2,6 +2,12 @@ import '@fontsource/anton';
 import '@fontsource-variable/inter';
 import './style.css';
 import { animate, inView, stagger } from 'motion';
+import { emit } from './extras/hub.js';
+import { setupMissions } from './extras/missions.js';
+import { setupBroadcast } from './extras/broadcast.js';
+import { setupScouting } from './extras/scouting.js';
+import { setupQuiz } from './extras/quiz.js';
+import { setupProgramme } from './extras/programme.js';
 import { profile, semesters, squad, hackathons, certificates, skills } from './data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -37,12 +43,22 @@ $('#skills').append(...skills.map((s) => {
   return row;
 }));
 
+// ---------- missions and banners (listen before the match starts) ----------
+setupMissions(reducedMotion);
+setupBroadcast(reducedMotion);
+$('#certificates').addEventListener('click', (e) => { if (e.target.closest('a')) emit('certificate'); });
+addEventListener('scroll', () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#progress i').style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+}, { passive: true });
+
 // ---------- scouting report ----------
 const dossier = $('#dossier');
 let openIndex = 0;
 function openProject(i) {
   openIndex = (i + squad.length) % squad.length;
   const p = squad[openIndex];
+  emit('project', openIndex);
   dossier.style.setProperty('--c', p.color);
   $('#d-no').textContent = p.no;
   $('#d-meta').textContent = `${p.pos} · ${p.meta}`;
@@ -70,6 +86,10 @@ $('#roster').append(...squad.map((p, i) => {
   b.onpointerleave = b.onblur = () => hoverCard(-1);
   return b;
 }));
+
+setupScouting({ openProject, reducedMotion });
+setupQuiz(reducedMotion);
+setupProgramme();
 
 // ---------- chapters ----------
 const chapters = [...document.querySelectorAll('.chapter')];
@@ -119,7 +139,13 @@ $('#tour').onclick = () => {
   stopTour();
   let i = 1;
   goTo(i);
-  tourTimer = setInterval(() => { goTo(++i); if (i >= chapters.length - 1) stopTour(); }, 4200);
+  tourTimer = setInterval(() => {
+    goTo(++i);
+    if (i >= chapters.length - 1) {
+      stopTour();
+      setTimeout(() => { if (Math.round(chapterProgress().s) === chapters.length - 1) $('#shoot').click(); }, 3200);
+    }
+  }, 4200);
 };
 for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
   addEventListener(type, (e) => { if (tourTimer && e.target.id !== 'tour') stopTour(); }, { passive: true });

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { animate } from 'motion';
 import { createPlayer } from './scene/player.js';
 import { DISPLAY, BODY, fitText } from './scene/util.js';
+import { store } from './extras/hub.js';
 
 const SIZE = 640;
 
@@ -58,7 +59,7 @@ function portrait(renderer) {
   return canvas;
 }
 
-function draw(canvas, face) {
+function draw(canvas, face, legend) {
   const g = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
   g.clearRect(0, 0, W, H);
@@ -99,15 +100,25 @@ function draw(canvas, face) {
     g.font = `700 20px ${BODY}`; g.fillText(label, x + 100, y - 6);
   });
   g.fillRect(W / 2 - 1, 748, 2, 160);
+  if (legend) {
+    g.save();
+    g.translate(W - 96, 118);
+    g.rotate(Math.PI / 5);
+    g.fillStyle = '#a8123e'; g.fillRect(-190, -30, 380, 60);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `34px ${DISPLAY}`; g.fillText('CLUB LEGEND', 0, 2);
+    g.restore();
+  }
 }
 
 export function setupCard(renderer) {
   const dialog = document.querySelector('#card');
   const canvas = dialog.querySelector('canvas');
-  let ready = false;
+  let face = null;
 
   function open() {
-    if (!ready) { draw(canvas, portrait(renderer)); ready = true; }
+    face ??= portrait(renderer);
+    draw(canvas, face, store.get('missions', []).length >= 12);
     dialog.showModal();
     animate(canvas, { rotateY: [-180, 0], scale: [0.5, 1] }, { type: 'spring', duration: 1.1, bounce: 0.25 });
   }

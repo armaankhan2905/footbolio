@@ -187,6 +187,11 @@ export function createPlayer(options = {}) {
     strike: () => ({ hipR: -1.25, kneeR: 0.12, hipL: 0.12, kneeL: 0.18, shL: 0.5, shLz: 0.9, shR: -0.7, shRz: -0.6, lean: -0.1, twist: -0.25 }),
     cheer: (t) => ({ shL: -0.3, shR: -0.3, shLz: 2.5, shRz: -2.5, elL: -0.2, elR: -0.2, headX: -0.25, y: Math.abs(Math.sin(t * 6)) * 0.22, hipLz: 0.16, hipRz: -0.16, kneeL: 0.2, kneeR: 0.2 }),
     keeper: (t) => ({ lean: 0.2, hipLz: 0.26, hipRz: -0.26, hipL: -0.3, hipR: -0.3, kneeL: 0.55, kneeR: 0.55, shLz: 1.0, shRz: -1.0, shL: -0.5, shR: -0.5, elL: -0.7, elR: -0.7, y: -0.09 + Math.sin(t * 5) * 0.015 }),
+    slide: () => ({ hipL: 0.1, hipR: 0.1, kneeL: 2.15, kneeR: 2.15, y: -0.47, lean: -0.28, shLz: 2.25, shRz: -2.25, elL: -0.25, elR: -0.25, headX: -0.3 }),
+    plane: (t) => ({ shLz: 1.55 + Math.sin(t * 5) * 0.12, shRz: -1.55 + Math.sin(t * 5) * 0.12, lean: 0.12, headX: -0.1 }),
+    look: (t) => ({ headY: Math.sin(t * 1.4) * 0.65, headX: -0.1, shLz: 0.75, shRz: -0.75, elLz: -1.55, elRz: 1.55, twist: Math.sin(t * 1.4) * 0.12 }),
+    stretch: (t) => ({ shL: -2.9, shR: -2.9, shLz: 0.3, shRz: -0.3, lean: -0.05 + Math.sin(t * 1.7) * 0.08, twist: Math.sin(t * 1.3) * 0.25, headX: -0.15 }),
+    clap: (t) => ({ shL: -1.15, shR: -1.15, shLz: -0.12 - Math.max(0, Math.sin(t * 11)) * 0.22, shRz: 0.12 + Math.max(0, Math.sin(t * 11)) * 0.22, elL: -0.9, elR: -0.9, headX: -0.08 }),
     dive: () => ({ shL: -0.1, shR: -0.1, shLz: 2.7, shRz: -2.7, hipLz: 0.2, hipRz: -0.2 }),
   };
 
@@ -204,10 +209,12 @@ export function createPlayer(options = {}) {
     legs[1].hip.rotation.set(mix(current.hipR, s * 0.85), 0, mix(current.hipRz, -0.02));
     legs[0].knee.rotation.x = mix(current.kneeL, 0.15 + Math.max(0, c) * 1.45);
     legs[1].knee.rotation.x = mix(current.kneeR, 0.15 + Math.max(0, -c) * 1.45);
-    arms[0].shoulder.rotation.set(mix(current.shL, s * 0.85), 0, mix(current.shLz, 0.16));
-    arms[1].shoulder.rotation.set(mix(current.shR, -s * 0.85), 0, mix(current.shRz, -0.16));
-    arms[0].elbow.rotation.set(mix(current.elL, -1.35), 0, mix(current.elLz, 0));
-    arms[1].elbow.rotation.set(mix(current.elR, -1.35), 0, mix(current.elRz, 0));
+    // arms stay spread for the aeroplane, even at a sprint
+    const arm = poseName === 'plane' ? (a) => a : mix;
+    arms[0].shoulder.rotation.set(arm(current.shL, s * 0.85), 0, arm(current.shLz, 0.16));
+    arms[1].shoulder.rotation.set(arm(current.shR, -s * 0.85), 0, arm(current.shRz, -0.16));
+    arms[0].elbow.rotation.set(arm(current.elL, -1.35), 0, arm(current.elLz, 0));
+    arms[1].elbow.rotation.set(arm(current.elR, -1.35), 0, arm(current.elRz, 0));
     torso.rotation.set(mix(current.lean, 0.22), mix(current.twist, s * 0.12), 0);
     torso.scale.set(1 + breathe * 0.006, 1 + breathe * 0.004, 1 + breathe * 0.012);
     head.rotation.set(mix(current.headX, -0.1), mix(current.headY, 0), 0);

@@ -15,13 +15,15 @@ function sky() {
     new THREE.SphereGeometry(180, 24, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { uLow: { value: new THREE.Color(0x14203f) }, uHigh: { value: new THREE.Color(0x03040b) }, uGlow: { value: new THREE.Color(0x1f1233) } },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `varying vec3 vP;
+      fragmentShader: `varying vec3 vP; uniform vec3 uLow, uHigh, uGlow;
         void main(){
           float h = normalize(vP).y;
-          vec3 c = mix(vec3(.078,.118,.25), vec3(.012,.016,.045), smoothstep(0., .5, h));
-          c += vec3(.12,.07,.2) * pow(1. - abs(h), 6.) * .6;
+          vec3 c = mix(uLow, uHigh, smoothstep(0., .5, h));
+          c += uGlow * pow(1. - abs(h), 6.);
           gl_FragColor = vec4(c,1.);
+          #include <colorspace_fragment>
         }`,
     }),
   );
@@ -88,7 +90,8 @@ function stands(scene) {
       const g = new THREE.BoxGeometry(1.4, y * 2, LENGTH);
       g.translate(x, 0, MID);
       steps.push(g);
-      for (let z = END + 1; z < START; z += 0.82) {
+      const gap = matchMedia('(pointer: coarse)').matches ? 1.3 : 0.82;
+      for (let z = END + 1; z < START; z += gap) {
         if (Math.random() < 0.18) continue;
         const c = palette[(Math.random() * palette.length) | 0];
         heads.push(x - side * 0.2 + (Math.random() - 0.5) * 0.3, y + 0.34 + Math.random() * 0.12, z + (Math.random() - 0.5) * 0.3);
@@ -106,16 +109,18 @@ function stands(scene) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(heads, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setAttribute('seed', new THREE.Float32BufferAttribute(seeds, 1));
-  const uniforms = { uTime: { value: 0 }, uCheer: { value: 0 }, uScale: { value: 500 } };
+  const uniforms = { uTime: { value: 0 }, uCheer: { value: 0 }, uScale: { value: 500 }, uWave: { value: 999 } };
   const crowd = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms, vertexColors: true,
-    vertexShader: `attribute float seed; uniform float uTime, uCheer, uScale; varying vec3 vC;
+    vertexShader: `attribute float seed; uniform float uTime, uCheer, uScale, uWave; varying vec3 vC;
       void main(){
         vec3 p = position;
         p.y += sin(uTime*(2.+seed*3.) + seed*40.) * .05 + uCheer * abs(sin(uTime*7. + seed*30.)) * .45;
+        float rise = exp(-pow((p.z - uWave) / 3.2, 2.));
+        p.y += rise * 1.1;
         vec4 mv = modelViewMatrix * vec4(p,1.);
         float flash = step(.9985, fract(seed*91.7 + floor(uTime*6.)*.137));
-        vC = color * (.85 + uCheer*.6) + flash * 2.5;
+        vC = color * (.85 + uCheer*.6 + rise*1.4) + flash * 2.5;
         float fogF = 1. - smoothstep(45., 150., -mv.z);
         vC *= .25 + .75*fogF;
         gl_PointSize = min(uScale * (.55 + flash*.4) / -mv.z, 26.);
@@ -255,6 +260,7 @@ function gates(scene) {
 
 export function createStadium(scene) {
   const dome = sky();
+  const skyUniforms = dome.children[0].material.uniforms;
   dome.children[0].renderOrder = -2;
   scene.add(dome);
   const skyline = horizon();
@@ -264,11 +270,12 @@ export function createStadium(scene) {
   banners(scene);
   floodlights(scene);
   const chapterGates = gates(scene);
-  scene.add(new THREE.HemisphereLight(0xc3d4ff, 0x1d4a30, 1.5));
+  const hemi = new THREE.HemisphereLight(0xc3d4ff, 0x1d4a30, 1.5);
+  scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff1dc, 2.1);
   key.position.set(5, 10, 8);
   const rim = new THREE.DirectionalLight(0x5d8bff, 1.7);
   rim.position.set(-8, 6, -7);
   scene.add(key, rim);
-  return { dome, skyline, crowd, gates: chapterGates };
+  return { dome, sky: skyUniforms, lights: { hemi, key, rim }, skyline, crowd, gates: chapterGates };
 }

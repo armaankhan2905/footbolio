@@ -6,10 +6,16 @@ import { createStadium, SPACING } from './scene/stadium.js';
 import { createStations, GOAL } from './scene/stations.js';
 import { createPlayer } from './scene/player.js';
 import { makeBall, blobShadow, damp, clamp, smooth, glow } from './scene/util.js';
-import { squad, certificates } from './data.js';
+import { squad, certificates, semesters, trophies } from './data.js';
 import { createAudio } from './audio.js';
 import { createBeams, createMotes, createFireworks } from './scene/fx.js';
 import { setupCard } from './card.js';
+import { createSetpiece } from './scene/setpiece.js';
+import { createAtmosphere } from './scene/atmosphere.js';
+import { createScenery } from './scene/scenery.js';
+import { createSpectacle } from './scene/spectacle.js';
+import { emit, on } from './extras/hub.js';
+import { setupCommentator, setupPhoto } from './extras/media.js';
 
 const $ = (s) => document.querySelector(s);
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -37,14 +43,14 @@ const LINES = [
   'Penalty! The whole stadium is watching you.',
 ];
 const MORE = [
-  'Tap the ball and see how many keepie-uppies you can manage.',
-  'Head Boy first, hackathon captain later.',
-  'Open a semester on the left for every subject and grade.',
-  'PhishShield up front: he built its scoring engine.',
-  'Nine hackathons entered and the season isn’t over.',
+  'Tap the ball for keepie-uppies, or drag to walk the camera round him.',
+  'Press W, or the wave button, and watch the stands respond.',
+  'Tap a pillar for that semester’s subjects and grades.',
+  'Filter the squad: AI, security or full-stack.',
+  'Tap a trophy to hear the story behind it.',
   'Two Microsoft Azure fundamentals among them.',
-  '100+ LeetCode reps and counting.',
-  'Top corner is hard for the keeper. Just saying.',
+  'Tap a skill with a number to see which players use it.',
+  'Try a free kick, or a five-shot shootout.',
 ];
 // extra camera height mid-run, to clear the boards and trophies he passes
 const LIFT = [0, 0, 5, 0, 2.4, 0, 0, 0];
@@ -53,9 +59,9 @@ const HALVES = ['KICK OFF', 'ACADEMY', 'FIRST HALF', 'THE SQUAD', 'TROPHIES', 'C
 
 export function startGame({ openProject, chapterProgress, timeline, reducedMotion }) {
   const canvas = $('#stage');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2.5, powerPreference: 'high-performance' });
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.4 : 1.6);
+  const maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.3 : 1.6);
   let ratio = maxRatio;
 
   const scene = new THREE.Scene();
@@ -68,6 +74,13 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const motes = createMotes(scene, coarse ? 140 : 260);
   const fireworks = createFireworks(scene);
   setupCard(renderer);
+  const scenery = createScenery(stations);
+  const spectacle = createSpectacle(scene, coarse);
+  setupCommentator();
+  const savePhoto = setupPhoto(renderer, scene, camera);
+  on('filter', (keep) => stations[3].bench(keep));
+  const pickProp = (list, key) => ray.intersectObjects(list, true)[0]?.object.userData[key] ?? -1;
+  const atmosphere = createAtmosphere(scene, stadium, coarse);
   let fireworkIn = 0;
   const volley = () => fireworks.launch((Math.random() - 0.5) * 16, 6 + Math.random() * 3, -sNow * SPACING - 14 - Math.random() * 8);
 
@@ -152,53 +165,51 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     if (confettiLife <= 0) confetti.visible = false;
   }
 
-  // ---------- penalty ----------
-  const goalZ = -LAST * SPACING + GOAL.z;
-  const spot = vec(0, 0.17, -LAST * SPACING + GOAL.spotZ);
-  const shot = { state: 'ready', time: 0, aim: vec(0, 1, goalZ), save: false, dive: 0, on: true, goals: 0, taken: 0 };
+  // ---------- set pieces ----------
   let cheer = 0;
-
   function flash(text, color) {
     const f = $('#goal-flash');
     f.textContent = text;
     f.style.color = color;
     animate(f, { opacity: [0, 1, 1, 0], scale: [0.5, 1.08, 1, 1.05] }, { duration: 1.7, times: [0, 0.2, 0.8, 1] });
   }
-
-  function shoot(x = (Math.random() - 0.5) * 5.6, y = 0.3 + Math.random() * 1.9) {
-    if (shot.state !== 'ready' || sNow < LAST - 0.1) return;
-    shot.aim.set(clamp(x, -4, 4), clamp(y, 0.18, 3.2), goalZ - 0.4);
-    shot.on = Math.abs(x) < GOAL.halfWidth - 0.15 && y < GOAL.height - 0.12;
-    shot.save = shot.on && Math.random() < (Math.abs(x) > 2.1 || y > 1.7 ? 0.12 : 0.45);
-    shot.dive = shot.save ? clamp(x, -2.6, 2.6) : (x > 0 ? -1 : 1) * (0.9 + Math.random() * 1.4);
-    shot.state = 'windup';
-    shot.time = 0;
-  }
+  const setpiece = createSetpiece({
+    scene, z0: -LAST * SPACING, station: stations[LAST], keeper, audio,
+    onFlash: flash,
+    onCommentary: (text) => { $('#commentary').textContent = text; idle = 0; },
+    onCheer(size) {
+      cheer = 1;
+      burst(vec(0, 2, setpiece.goalZ + 1));
+      if (!reducedMotion) for (let k = 0; k < 2 + size * 2; k++) setTimeout(volley, k * 220);
+    },
+  });
+  const shoot = (x, y) => { if (sNow > LAST - 0.1) setpiece.shoot(x, y); };
   $('#shoot').onclick = () => shoot();
 
-  function stepShot(dt) {
-    shot.time += dt;
-    if (shot.state === 'windup' && shot.time > 0.34) {
-      shot.state = 'flying'; shot.time = 0; audio.kick();
-    } else if (shot.state === 'flying' && shot.time > 0.62) {
-      shot.state = 'result'; shot.time = 0; shot.taken++;
-      const scored = shot.on && !shot.save;
-      if (scored) {
-        shot.goals++; cheer = 1; audio.cheer();
-        stations[LAST].ripple(shot.aim.x, shot.aim.y);
-        burst(vec(0, 2, goalZ + 1));
-        if (!reducedMotion) for (let k = 0; k < 5; k++) setTimeout(volley, k * 260);
-        flash(shot.goals % 3 === 0 ? 'HAT-TRICK!' : 'GOOOAL!', '#ffc93c');
-      } else {
-        flash(shot.save ? 'SAVED!' : 'WIDE!', '#ff7a8c');
-      }
-      $('#score').textContent = `${shot.goals} scored / ${shot.taken} taken`;
-      stations[LAST].setScore(shot.goals, shot.taken);
-      $('#commentary').textContent = scored ? 'WHAT A FINISH! Now sign the captain below.' : shot.save ? 'Big save. Go again!' : 'Just wide. Go again!';
-    } else if (shot.state === 'result' && shot.time > 2) {
-      shot.state = 'ready'; shot.time = 0;
-    }
+  // ---------- photo poses ----------
+  const posing = { name: 'wave', time: 0 };
+  const poseBar = $('#poses');
+  $('#photo').addEventListener('click', () => { poseBar.hidden = !poseBar.hidden; });
+  poseBar.addEventListener('click', (e) => {
+    const name = e.target.closest('[data-pose]')?.dataset.pose;
+    if (!name) return;
+    if (name === 'save') { savePhoto(); return; }
+    Object.assign(posing, { name, time: 8 });
+  });
+  on('chapter', () => { poseBar.hidden = true; posing.time = 0; });
+
+  // ---------- crowd wave ----------
+  let wave = -1;
+  function startWave() {
+    if (wave >= 0) return;
+    wave = 0;
+    audio.cheer();
+    emit('wave');
+    $('#commentary').textContent = 'Mexican wave! Watch it roll down the stands.';
+    idle = 0;
   }
+  $('#wave').onclick = startWave;
+  addEventListener('keydown', (e) => { if ((e.key === 'w' || e.key === 'W') && !e.ctrlKey && !e.metaKey) startWave(); });
 
   // ---------- keepie-uppies ----------
   const juggle = { phase: 0, count: 0, best: 0, tapped: false };
@@ -212,7 +223,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     juggle.count = good ? juggle.count + 1 : 0;
     juggle.tapped = good;
     juggle.best = Math.max(juggle.best, juggle.count);
-    if (good) audio.kick();
+    if (good) { audio.kick(); emit('keepie', juggle.count); }
     if (good && juggle.count % 5 === 0) { audio.cheer(); cheer = 1; for (let k = 0; k < 3; k++) volley(); }
     $('#commentary').textContent = good
       ? `Keepie-uppies: ${juggle.count} · best ${juggle.best}`
@@ -235,7 +246,9 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const pickCertificate = () => ray.intersectObjects(stations[CERTS].faces, false)[0]?.object.userData.certificate ?? -1;
   const look = { x: 0, y: 0 };
 
+  const orbit = { yaw: 0, from: null };
   addEventListener('pointermove', (e) => {
+    if (orbit.from !== null) orbit.yaw = clamp((orbit.from - e.clientX) / window.innerWidth * 2.6, -1.15, 1.15);
     look.x = e.clientX / window.innerWidth - 0.5;
     look.y = e.clientY / window.innerHeight - 0.5;
     canvas.classList.remove('pick', 'aim');
@@ -265,8 +278,19 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
         tip.style.opacity = 1;
       }
     } else if (sNow > LAST - 0.1) canvas.classList.add('aim');
+    else if (Math.abs(sNow - 2) < 0.2 || Math.abs(sNow - 4) < 0.2) {
+      setRay(e);
+      const station = Math.round(sNow);
+      if (pickProp(stations[station].pickables, station === 2 ? 'semester' : 'trophy') >= 0) canvas.classList.add('pick');
+    }
   });
-  canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerdown', (e) => {
+    down = [e.clientX, e.clientY];
+    orbit.from = e.clientX;
+  });
+  const release = () => { orbit.from = null; };
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return;
     setRay(e);
@@ -274,17 +298,34 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       if (ray.intersectObjects([hero.root, ball], true).length) tap();
     } else if (Math.abs(sNow - 3) < 0.2) {
       const i = pickCard();
-      if (i >= 0) { tip.style.opacity = 0; openProject(i); }
+      if (i >= 0) {
+        tip.style.opacity = 0;
+        // play him the ball first, then open the report
+        audio.kick();
+        stations[3].pass(i, () => openProject(i));
+      }
     } else if (Math.abs(sNow - CERTS) < 0.2 && pickCertificate() >= 0) {
       const { url } = certificates[pickCertificate()];
+      emit('certificate');
       if (url) window.open(url, '_blank', 'noopener');
+    } else if (Math.abs(sNow - 2) < 0.2 && pickProp(stations[2].pickables, 'semester') >= 0) {
+      const i = pickProp(stations[2].pickables, 'semester');
+      const sem = semesters[i];
+      const top = sem.subjects.filter(([, grade]) => grade === 'O').length;
+      emit('semester', i);
+      emit('info', { kicker: `Semester ${sem.sem}`, title: `SGPA ${sem.sgpa.toFixed(2)}`, text: `${top} of ${sem.subjects.length} subject${sem.subjects.length > 1 ? 's' : ''} graded O. Full list on the left.` });
+    } else if (Math.abs(sNow - 4) < 0.2 && pickProp(stations[4].pickables, 'trophy') >= 0) {
+      const cup = trophies[pickProp(stations[4].pickables, 'trophy')];
+      audio.cheer();
+      volley();
+      emit('info', { kicker: cup.result, title: cup.title, text: `${cup.sub}. ${cup.note}` });
     } else if (sNow < LAST - 0.1) {
       if (ray.intersectObject(hero.root, true).length) {
         hop = 1.6; cheer = Math.max(cheer, 0.6); audio.cheer();
         $('#commentary').textContent = SHOUTS[shout++ % SHOUTS.length];
       }
     } else {
-      const hit = ray.ray.intersectPlane(new THREE.Plane(vec(0, 0, 1), -goalZ), vec(0, 0, 0));
+      const hit = ray.ray.intersectPlane(new THREE.Plane(vec(0, 0, 1), -setpiece.goalZ), vec(0, 0, 0));
       if (hit) shoot(hit.x, hit.y);
     }
   });
@@ -293,7 +334,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   let width = 0, height = 0, narrow = false;
   function resize() {
     width = window.innerWidth; height = window.innerHeight;
-    narrow = width <= 820;
+    narrow = width <= 820 && height > width; // sideways phones use the side-by-side layout
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -318,13 +359,14 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   let sNow = chapterProgress().s;
   let intro = reducedMotion ? 0 : 1, zoom = 0;
   const introPos = vec(-17, 15, 24), introLook = vec(0, 2, -14);
-  let idle = 0, chatter = 0;
+  let idle = 0, chatter = 0, still = 0;
   let facing = 0, last = performance.now(), active = -1, t = 0;
   const camPos = vec(0, 0, 0), camLook = vec(0, 0, 0), heroPos = shots[0].player.clone(), prev = heroPos.clone();
-  const tmp = vec(0, 0, 0), ballPos = vec(0, 0, 0);
+  const tmp = vec(0, 0, 0), ballPos = vec(0, 0, 0), stand = vec(0, 0, 0), UP = vec(0, 1, 0);
 
   function frame(now) {
-    const raw = (now - last) / 1000;
+    // the first frame can carry a timestamp older than our own clock: never step back
+    const raw = Math.max(0, (now - last) / 1000);
     last = now;
     if (document.body.classList.contains('facts')) return;
     const dt = Math.min(raw, 0.05);
@@ -335,6 +377,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     // long jumps (timeline clicks) glide instead of teleporting
     sNow = reducedMotion ? Math.round(target) : damp(sNow, target, 5, Math.min(raw, 0.25));
     if (Math.abs(sNow - target) < 0.001) sNow = target;
+    sNow = clamp(sNow || 0, 0, shots.length - 1);
 
     const i = Math.min(shots.length - 1, Math.floor(sNow)), j = Math.min(shots.length - 1, i + 1);
     const f = smooth(sNow - i);
@@ -347,6 +390,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       $("#tip").style.opacity = 0; // hover labels belong to the chapter just left
       canvas.classList.remove("pick", "aim");
       timeline.forEach((el, k) => el.classList.toggle('on', k === near));
+      emit('chapter', near);
       $('#commentary').textContent = LINES[near];
       $('#half').textContent = HALVES[near];
       if (!reducedMotion) animate($('#commentary'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.35 });
@@ -361,13 +405,21 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     const back = narrow ? clamp(1.35 / Math.max(aspect, 0.4), 1.15, 1.75) : clamp(1.65 / aspect, 1, 1.3);
     camPos.sub(camLook).multiplyScalar(narrow ? back * THREE.MathUtils.lerp(a.wide ?? 1, b.wide ?? 1, f) : back).add(camLook);
     if (!coarse && !reducedMotion) { camPos.x += look.x * 0.45; camPos.y -= look.y * 0.25; }
-    // lean in while the penalty is being taken
-    const live = near === LAST && (shot.state === 'flying' || (shot.state === 'result' && shot.time < 1.4));
+    // follow the free-kick taker back from the goal
+    const atGoal = clamp(1 - (LAST - sNow), 0, 1);
+    setpiece.standOffset(stand).multiplyScalar(atGoal);
+    camPos.addScaledVector(stand, 0.7);
+    camPos.y += stand.z * 0.12;
+    // lean in while the kick is being taken
+    const kick = setpiece.state;
+    const live = near === LAST && (kick.state === 'flying' || (kick.state === 'result' && kick.time < 1.5));
     zoom = damp(zoom, live && !reducedMotion ? 1 : 0, 4, dt);
     if (zoom > 0.001) {
-      camPos.lerp(tmp.set(1.5 + shot.aim.x * 0.2, 2.7, goalZ + 11), zoom * 0.7);
-      camLook.lerp(tmp.set(shot.aim.x * 0.4, 1.2, goalZ), zoom * 0.7);
+      camPos.lerp(tmp.set(0.2 + kick.aim.x * 0.2, 3, setpiece.goalZ + 11 + Math.max(0, stand.z)), zoom * 0.7);
+      camLook.lerp(tmp.set(-0.2 + kick.aim.x * 0.3, 1.1, setpiece.goalZ), zoom * 0.7);
     }
+    if (orbit.from === null) orbit.yaw = damp(orbit.yaw, 0, 2.2, dt);
+    if (Math.abs(orbit.yaw) > 0.001) camPos.sub(camLook).applyAxisAngle(UP, orbit.yaw).add(camLook);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     const shift = THREE.MathUtils.lerp(a.shift, b.shift, f);
@@ -387,25 +439,34 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
 
     // the run
     prev.copy(heroPos);
-    heroPos.lerpVectors(a.player, b.player, f);
+    heroPos.lerpVectors(a.player, b.player, f).add(stand);
+    if (near === LAST) heroPos.add(setpiece.celebration(tmp));
     const dx = heroPos.x - prev.x, dz = heroPos.z - prev.z;
     const speed = Math.hypot(dx, dz) / Math.max(dt, 0.001);
     const running = speed > 0.8;
     const want = running ? Math.atan2(dx, dz) : shots[near].face;
     facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * Math.min(1, dt * 9);
     hero.root.position.copy(heroPos);
+
     hero.root.scale.setScalar(1 + 0.55 * Math.max(0, 1 - Math.abs(sNow - 3))); // readable from the high squad camera
-    hero.root.rotation.y = facing;
+    // a roulette spin as he passes each gate
+    const through = (sNow % 1 - 0.56) / 0.2;
+    const spin = running && !reducedMotion && through > 0 && through < 1 ? smooth(through) * Math.PI * 2 : 0;
+    hero.root.rotation.y = facing + spin;
 
     let pose = shots[near].pose;
-    if (near === LAST) {
-      if (shot.state === 'windup') pose = 'windup';
-      else if (shot.state === 'flying' || (shot.state === 'result' && shot.time < 0.3)) pose = 'strike';
-      else if (shot.state === 'result') pose = shot.on && !shot.save ? 'cheer' : 'idle';
-    }
+    if (near === LAST) pose = setpiece.pose() ?? pose;
     hop = Math.max(0, hop - dt);
+    // left alone for a while, he finds something to do
+    still = running || near === LAST || pose === 'juggle' || near === 3 || near === 4 ? 0 : still + dt;
+    if (still > 9 && still < 11.6 && !reducedMotion) pose = ['look', 'stretch', 'clap'][Math.floor(t / 9) % 3];
+    else if (still >= 11.6) still = 0;
     if (hop > 0 && !running) pose = 'wave';
-    hero.update(dt, t, pose, speed, pose === 'strike' ? 20 : 9);
+    // a photo pose never interrupts a kick or its celebration
+    if (posing.time > 0 && !running && !(near === LAST && setpiece.pose())) pose = posing.name;
+    posing.time = Math.max(0, posing.time - dt);
+    const celebrating = near === LAST && setpiece.scored();
+    hero.update(dt, t, pose, celebrating && pose === 'slide' ? 0 : speed, pose === 'strike' ? 20 : 9);
     idle += dt;
     if (idle > 7) {
       idle = 0;
@@ -429,22 +490,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     // the ball
     const sin = Math.sin(facing), cos = Math.cos(facing);
     const local = (side, forward, y) => ballPos.set(heroPos.x + cos * side + sin * forward, y, heroPos.z - sin * side + cos * forward);
-    if (near === LAST && !running) {
-      if (shot.state === 'ready' || shot.state === 'windup') ballPos.copy(spot);
-      else if (shot.state === 'flying') {
-        const u = shot.time / 0.62;
-        ballPos.lerpVectors(spot, shot.aim, u);
-        ballPos.y += Math.sin(u * Math.PI) * 0.45;
-        if (shot.save && u > 0.9) ballPos.z = Math.max(ballPos.z, keeper.root.position.z + 0.25);
-        ball.rotation.x -= dt * 22;
-      } else {
-        // drop into the net, or rebound off the keeper
-        if (!shot.save && shot.on) ballPos.z = Math.max(goalZ - 1.7, ballPos.z - dt * 9 * Math.max(0, 1 - shot.time * 4));
-        if (shot.save) { ballPos.x += dt * 1.4 * Math.sign(shot.dive || 1); ballPos.z += dt * 2.4; }
-        ballPos.y = Math.max(0.17, ballPos.y - dt * (2 + shot.time * 7));
-      }
+    if (near === LAST && (!running || celebrating)) {
+      setpiece.ball(ballPos, dt, ball.rotation);
     } else if (running) {
-      local(Math.sin(t * 9) * 0.06, 0.75 + Math.sin(t * 7) * 0.18, 0.17);
+      // step-overs: the ball shifts side to side ahead of him, or stays tight in a spin
+      local(spin ? Math.sin(spin) * 0.3 : Math.sin(t * 9) * 0.22, spin ? Math.cos(spin) * 0.45 : 0.75 + Math.sin(t * 7) * 0.18, 0.17);
       ball.rotation.x += dz * -5.5; ball.rotation.z += dx * -5.5;
     } else if (shots[near].pose === 'juggle') {
       const u = ((t * 5.2 - Math.PI / 2) / (Math.PI * 2)) % 1;
@@ -459,18 +509,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     ball.visible = ballShadow.visible = Math.abs(sNow - 3) > 0.35;
     ballShadow.position.set(ballPos.x, heroPos.y + 0.014, ballPos.z);
 
-    // keeper
-    if (sNow > LAST - 1.5) {
-      const diving = shot.state === 'flying' || (shot.state === 'result' && shot.time < 1.2);
-      const kx = diving ? shot.dive : Math.sin(t * 1.7) * 0.5;
-      keeper.root.position.x = damp(keeper.root.position.x, kx, diving ? 7 : 3, dt);
-      const tilt = diving ? clamp(-shot.dive / 2.2, -1, 1) * 1.15 : 0;
-      keeper.root.rotation.z = damp(keeper.root.rotation.z, tilt, 8, dt);
-      keeper.root.position.y = damp(keeper.root.position.y, diving ? clamp(shot.aim.y - 1, 0.1, 0.9) : 0, 8, dt);
-      keeper.update(dt, t + 3, diving ? 'dive' : 'keeper', 0, 14);
-    }
+    // keeper, wall and targets
     keeper.root.visible = sNow > LAST - 1.5;
-    stepShot(dt);
+    setpiece.update(dt, t, sNow > LAST - 0.6);
+    if (sNow > LAST - 1.5 && sNow <= LAST - 0.6) keeper.update(dt, t + 3, 'keeper', 0, 14);
     stepConfetti(dt, t);
 
     // only animate the props that can be seen
@@ -484,6 +526,15 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     stadium.gates.forEach((gate, k) => { gate.visible = sNow > k + 0.04 && sNow < k + 0.96; });
 
     cheer = Math.max(0, cheer - dt * 0.35);
+    atmosphere.update(t, camLook);
+    spectacle.update(dt, t, camLook, cheer, near === LAST && setpiece.state.state === 'flying' && !reducedMotion ? ball.position : null);
+    if (sNow > LAST - 1) scenery.update(dt, setpiece.scored() && !reducedMotion);
+    if (wave >= 0) {
+      wave += dt / 4.5;
+      if (wave > 1) wave = -1;
+    }
+    // the wave starts beside him and rolls away down the ground
+    stadium.crowd.uWave.value = wave < 0 ? 999 : camLook.z + 14 - wave * 95;
     motes.uTime.value = t;
     motes.uCentre.value.copy(camLook);
     if (near === 4 && !reducedMotion && (fireworkIn -= dt) < 0) { volley(); fireworkIn = 0.8 + Math.random(); }

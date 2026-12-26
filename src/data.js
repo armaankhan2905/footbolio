@@ -78,11 +78,11 @@ export const squad = [
 ];
 
 export const trophies = [
-  { title: 'Digital Campus 2.0', sub: 'Google Cloud × Chitkara', result: 'TOP 10', metal: 0xffd25e },
-  { title: 'PECathon 2026', sub: 'PECFEST LOCUS', result: 'TOP 40', metal: 0xdfe6f0 },
-  { title: 'Graviton 2026', sub: 'CGC University, Mohali', result: 'PHISHSHIELD', metal: 0xd98b52 },
-  { title: 'Hack Helix 2026', sub: 'Thapar Institute', result: 'COMPETED', metal: 0xd98b52 },
-  { title: 'Builder’s Theory 1.0', sub: 'Nexara AI Club', result: 'CLAIMSAATHI', metal: 0xdfe6f0 },
+  { title: 'Digital Campus 2.0', sub: 'Google Cloud × Chitkara', result: 'TOP 10', metal: 0xffd25e, note: 'Team PowerRangers finished in the top ten.' },
+  { title: 'PECathon 2026', sub: 'PECFEST LOCUS', result: 'TOP 40', metal: 0xdfe6f0, note: 'Team OverCooked Brains, with PrivacyLens.' },
+  { title: 'Graviton 2026', sub: 'CGC University, Mohali', result: 'PHISHSHIELD', metal: 0xd98b52, note: 'Team The Cupids built the phishing detector.' },
+  { title: 'Hack Helix 2026', sub: 'Thapar Institute', result: 'COMPETED', metal: 0xd98b52, note: 'Team OOPtimal Minds.' },
+  { title: 'Builder’s Theory 1.0', sub: 'Nexara AI Club', result: 'CLAIMSAATHI', metal: 0xdfe6f0, note: 'Team OverCooked Brains built the insurance companion.' },
 ];
 
 export const hackathons = [

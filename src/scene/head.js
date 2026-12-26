@@ -186,7 +186,8 @@ function hairline(z) {
 }
 
 function hair(look, full) {
-  const geo = sphere(160, 128);
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const geo = sphere(coarse ? 112 : 160, coarse ? 88 : 128);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const base = new THREE.Color(0x1b120e), shine = new THREE.Color(0x6b4634), skin = new THREE.Color(look.skin);

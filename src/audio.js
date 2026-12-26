@@ -35,6 +35,19 @@ export function createAudio(button) {
       crowd.gain.setTargetAtTime(0.7, t, 0.08);
       crowd.gain.setTargetAtTime(0.12, t + 1.6, 0.8);
     },
+    whistle() {
+      if (!on) return;
+      const t = ctx.currentTime;
+      for (const [start, length] of [[0, 0.16], [0.22, 0.34]]) {
+        const osc = new OscillatorNode(ctx, { type: 'square', frequency: 2150 });
+        const trill = new OscillatorNode(ctx, { frequency: 34 });
+        const depth = new GainNode(ctx, { gain: 120 });
+        const gain = new GainNode(ctx, { gain: 0.045 });
+        trill.connect(depth).connect(osc.frequency);
+        osc.connect(gain).connect(ctx.destination);
+        for (const n of [osc, trill]) { n.start(t + start); n.stop(t + start + length); }
+      }
+    },
     kick() {
       if (!on) return;
       const t = ctx.currentTime;

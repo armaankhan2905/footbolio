@@ -172,7 +172,8 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- panels fade out as they scroll away ----------
-const panels = [...document.querySelectorAll('.panel')];
+// the last panel never scrolls away, and its stacked layout would fool the sum below
+const panels = [...document.querySelectorAll('.panel')].filter((p) => !p.closest('.stack'));
 let fading = false;
 function fadePanels() {
   fading = false;

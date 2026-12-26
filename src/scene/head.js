@@ -2,6 +2,7 @@
 // seams between nose, jaw and chin. The haircut is a second surface grown from
 // the same shape.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const smoothstep = THREE.MathUtils.smoothstep;
 const g = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
@@ -81,31 +82,32 @@ function paintFace(skin, { beard, closed }) {
   soft(0, 0.066, 0.075, 0.035, 'rgba(255,232,208,0.2)');
 
   if (beard) {
-    // neat short stubble: an even shadow with fine grain, darkest on the chin
-    const hair = (x, y, a) => stroke([x, y, x, y - 0.0015, x + (rand() - 0.5) * 0.001, y - 0.003], 0.0012, `rgba(38,22,15,${a})`);
-    const jaw = [
-      -0.242, 0.03, -0.215, -0.07, -0.15, -0.092, -0.08, -0.118, -0.047, -0.083,
-      -0.03, -0.056, 0, -0.06, 0.03, -0.056, 0.047, -0.083, 0.08, -0.118, 0.15, -0.092,
-      0.215, -0.07, 0.242, 0.03, 0.262, 0.03, 0.245, -0.1, 0.16, -0.165,
-      0.08, -0.2, 0, -0.2, -0.08, -0.2, -0.16, -0.165, -0.245, -0.1, -0.262, 0.03, -0.242, 0.03,
+    const hair = (x, y, color) => stroke([x, y, x + (rand() - 0.5) * 0.002, y - 0.002, x + x * 0.012, y - 0.0045], 0.0013, color);
+    // one outline: sideburn, cheek line, round the mouth and under the jaw
+    const outline = [
+      -0.234, 0.035, -0.226, -0.045, -0.17, -0.082, -0.095, -0.108, -0.052, -0.08,
+      -0.03, -0.054, 0, -0.063, 0.03, -0.054, 0.052, -0.08, 0.095, -0.108, 0.17, -0.082,
+      0.226, -0.045, 0.234, 0.035, 0.265, 0.03, 0.255, -0.085, 0.175, -0.16,
+      0.09, -0.205, 0, -0.205, -0.09, -0.205, -0.175, -0.16, -0.255, -0.085, -0.265, 0.03, -0.234, 0.035,
     ];
     c.save();
-    c.filter = 'blur(9px)';
-    fill(jaw, 'rgba(52,32,22,0.36)');
+    c.filter = 'blur(5px)';
+    fill(outline, 'rgba(48,30,20,0.42)');
     c.restore();
     c.save();
-    path(jaw); c.clip();
-    for (let i = 0; i < 4200; i++) hair((rand() - 0.5) * 0.52, -0.2 + rand() * 0.16, 0.3);
-    for (let i = 0; i < 500; i++) hair((rand() < 0.5 ? -1 : 1) * (0.238 + rand() * 0.022), -0.06 + rand() * 0.09, 0.35);
-    c.restore();
-    soft(0, -0.15, 0.052, 0.034, 'rgba(34,20,13,0.62)'); // chin
-    soft(0, -0.107, 0.009, 0.013, 'rgba(34,20,13,0.7)');
-    for (let i = 0; i < 650; i++) {
-      const a = rand() * Math.PI * 2, r = Math.sqrt(rand());
-      hair(Math.cos(a) * r * 0.046, -0.148 + Math.sin(a) * r * 0.028, 0.6);
+    path(outline); c.clip();
+    soft(0, -0.155, 0.065, 0.042, 'rgba(26,16,11,0.5)'); // densest on the chin
+    for (let i = 0; i < 5200; i++) {
+      hair((rand() - 0.5) * 0.53, -0.21 + rand() * 0.25, rand() < 0.72 ? 'rgba(24,14,9,0.42)' : 'rgba(110,76,55,0.28)');
     }
-    // moustache
-    fill([-0.037, -0.074, -0.022, -0.058, 0, -0.065, 0.022, -0.058, 0.037, -0.074, 0.018, -0.068, 0, -0.071, -0.018, -0.068, -0.037, -0.074], 'rgba(36,21,14,0.72)');
+    c.restore();
+    // ragged single hairs soften the cheek line
+    for (let i = 0; i < 260; i++) {
+      const s = i % 2 ? 1 : -1, u = rand();
+      hair(s * (0.06 + u * 0.16), -0.104 + u * u * 0.048 + (rand() - 0.5) * 0.012, 'rgba(36,21,14,0.4)');
+    }
+    fill([-0.044, -0.079, -0.024, -0.056, 0, -0.065, 0.024, -0.056, 0.044, -0.079, 0.02, -0.068, 0, -0.072, -0.02, -0.068, -0.044, -0.079], 'rgba(34,20,13,0.72)'); // moustache
+    fill([-0.012, -0.104, 0, -0.1, 0.012, -0.104, 0.006, -0.128, 0, -0.128, -0.006, -0.128, -0.012, -0.104], 'rgba(34,20,13,0.66)'); // soul patch
   }
 
   // eyes
@@ -175,7 +177,7 @@ function face(look) {
 
 // ---------- the haircut ----------
 // Height of the hairline around the head: forehead, temples, over the ear, nape.
-const LINE = [[-1, -0.46], [-0.35, -0.4], [-0.1, 0.17], [0.3, 0.18], [0.58, 0.46], [0.82, 0.61], [1, 0.63]];
+const LINE = [[-1, -0.72], [-0.5, -0.64], [-0.24, -0.36], [-0.1, 0.17], [0.3, 0.18], [0.58, 0.46], [0.82, 0.61], [1, 0.63]];
 function hairline(z) {
   let i = 1;
   while (i < LINE.length - 1 && z > LINE[i][0]) i++;
@@ -187,7 +189,7 @@ function hair(look, full) {
   const geo = sphere(160, 128);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const base = new THREE.Color(0x1b120e), shine = new THREE.Color(0x503629), skin = new THREE.Color(look.skin);
+  const base = new THREE.Color(0x1b120e), shine = new THREE.Color(0x6b4634), skin = new THREE.Color(look.skin);
   const d = new THREE.Vector3(), p = new THREE.Vector3(), tint = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     d.fromBufferAttribute(pos, i);
@@ -195,7 +197,9 @@ function hair(look, full) {
     const front = smoothstep(z, 0.45, 0.85);
     // a clean hairline with one loose lock over the forehead
     let line = hairline(z);
-    if (full) line -= front * (0.1 * g(x, 0.3, 0.12) + 0.018 * Math.abs(Math.sin(x * 19)) - 0.05 * g(x, -0.45, 0.14));
+    if (full) line -= front * (0.09 * g(x, 0.3, 0.14) + 0.055 * Math.sin(x * 15 + 0.8) + 0.02 * Math.sin(x * 37) - 0.05 * g(x, -0.45, 0.14));
+    const rear = smoothstep(-z, 0.12, 0.55);
+    if (full) line += rear * 0.07 * Math.sin(Math.atan2(x, -z) * 13);
     const depth = y - line;
     const cover = smoothstep(depth, -0.015, full ? 0.2 : 0.1);
     const top = smoothstep(y, 0.3, 0.9);
@@ -203,25 +207,81 @@ function hair(look, full) {
     let ridge = 0;
     const lift = g(y, 0.74, 0.24) * smoothstep(z, 0.1, 0.75);
     if (full) {
-      const flow = x * 0.85 + y * 0.45 - z * 0.3 + 0.06 * Math.sin(z * 8 + y * 4);
+      const flow = x * 0.85 + y * 0.45 - z * 0.3 + 0.1 * Math.sin(y * 17 + z * 6) + 0.05 * Math.sin(x * 13 - y * 9);
       ridge = Math.sin(flow * 34) * 0.6 + Math.sin(flow * 71 + z * 9) * 0.4;
       volume += 0.035 + top * (0.11 + 0.03 * x) + 0.17 * lift
         - 0.07 * g(x, -0.47, 0.05) * top // the parting
         + 0.02 * Math.sin(x * 8 + z * 5) * Math.sin(z * 7 - y * 5) * top
-        + ridge * 0.016 * (0.35 + top);
+        + ridge * 0.022 * (0.5 + top);
+      // length and body at the back, flicking out a little at the neck
+      volume += rear * (0.05 + 0.065 * g(y, -0.5, 0.24));
+      // soft S-shaped waves over the whole head
+      volume += 0.034 * Math.sin(y * 19 + 2.4 * Math.sin(x * 6 + z * 4)) * (0.45 + 0.55 * Math.max(rear, top));
+      volume += 0.036 * lift * Math.sin(x * 17 + y * 11 + 1.6 * Math.sin(z * 9)); // waves across the front
     }
     surface(d, p).multiplyScalar(depth < -0.015 ? 0.95 : 0.99 + cover * volume);
-    pos.setXYZ(i, p.x + (full ? cover * lift * 0.022 : 0), p.y + cover * (full ? top * 0.006 + lift * 0.012 : 0), p.z);
+    // the lower back hangs down the neck, standing clear of the skin
+    const hang = full && depth > -0.015 ? rear * smoothstep(-y, 0.2, 0.85) : 0;
+    pos.setXYZ(i, p.x * (1 + hang * 0.05) + (full ? cover * lift * 0.022 : 0),
+      p.y + cover * (full ? top * 0.006 + lift * 0.012 : 0) - hang * 0.022, p.z - hang * 0.012);
 
-    tint.copy(base).lerp(shine, Math.max(0, ridge) * 0.55 * top);
+    tint.copy(base).lerp(shine, Math.max(0, ridge) * 0.75 * Math.max(top, rear * 0.8));
     // faded sides
-    const side = smoothstep(Math.abs(x), 0.55, 0.85) * (1 - smoothstep(y, -0.05, 0.42)) * smoothstep(z, -0.75, -0.2);
+    const side = smoothstep(Math.abs(x), 0.55, 0.85) * (1 - smoothstep(y, -0.05, 0.42)) * smoothstep(z, -0.3, -0.05);
     tint.lerp(skin, side * 0.22);
     tint.toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 16, specular: 0x241a16 }));
+  const material = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 22, specular: 0x33241c });
+  const mesh = new THREE.Mesh(geo, material);
+  if (full) mesh.add(new THREE.Mesh(locks(), material));
+  return mesh;
+}
+
+// Separate S-shaped locks that roll off the front and fall across the forehead.
+function locks() {
+  const parts = [];
+  const d = new THREE.Vector3();
+  const dark = new THREE.Color(0x1d130e), light = new THREE.Color(0x8a5c40), tint = new THREE.Color();
+  // [start x, end x, end height, width, lift]
+  const list = [
+    [-0.5, -0.7, 0.57, 0.012, 1.15], [-0.34, -0.14, 0.62, 0.016, 1.27], [-0.2, 0.1, 0.52, 0.018, 1.3],
+    [-0.06, 0.3, 0.4, 0.017, 1.29], [0.08, 0.46, 0.34, 0.012, 1.21], [0.2, 0.66, 0.46, 0.015, 1.25],
+    [0.34, 0.76, 0.5, 0.012, 1.18], [-0.26, 0.24, 0.68, 0.017, 1.33], [-0.02, 0.54, 0.6, 0.017, 1.3],
+    [-0.4, -0.3, 0.72, 0.014, 1.26],
+  ];
+  list.forEach(([x0, x1, y1, width, lift], n) => {
+    const points = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      const x = x0 + (x1 - x0) * t + 0.11 * Math.sin(t * Math.PI * 3 + n * 0.45);
+      const y = 0.86 + (y1 - 0.86) * t * t + 0.045 * Math.sin(t * Math.PI * 3 + n * 0.45 + 1.6);
+      d.set(x, y, Math.sqrt(Math.max(0.05, 1 - x * x - y * y))).normalize();
+      const out = lift + 0.045 * Math.sin(t * Math.PI) + 0.025 * Math.sin(t * Math.PI * 4) - (lift - 1.09) * t * t;
+      points.push(surface(d, new THREE.Vector3()).multiplyScalar(out));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const geo = new THREE.TubeGeometry(curve, 28, width, 8, false);
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i <= 28; i++) {
+      const t = i / 28;
+      curve.getPointAt(t, c);
+      const taper = Math.max(0.06, Math.sin(Math.PI * (0.12 + t * 0.88)) ** 0.7);
+      for (let j = 0; j <= 8; j++) {
+        const k = i * 9 + j;
+        v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(taper).add(c);
+        pos.setXYZ(k, v.x, v.y, v.z);
+        tint.copy(dark).lerp(light, Math.max(0, Math.sin(t * Math.PI * 3 + n * 0.45 + j * 0.5)) * 0.75).toArray(colors, k * 3);
+      }
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    parts.push(geo);
+  });
+  return mergeGeometries(parts);
 }
 
 export function makeHead(skinMat, look) {

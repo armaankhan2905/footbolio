@@ -15,7 +15,7 @@ npm run build    # production files in dist/
   certifications, skills and a final whistle.
 - Penalties, free kicks past a wall and a five-shot shootout. Drag from the ball to aim;
   free kicks can curve left or right.
-- One "Fan zone" tray: night, dusk or rain, a Mexican wave, photo mode and small missions.
+- Themes, emotes, a Mexican wave and photo mode one tap away, plus a "Fan zone" tray of small missions.
 - Project filters, skill-to-project links, a transfer offer, a player card and a printable summary.
 - "Just the facts" turns it all into a plain page.
 

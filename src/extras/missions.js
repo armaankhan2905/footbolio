@@ -1,5 +1,4 @@
-// The fan zone tray: kick-off time, crowd wave, photo mode and small missions
-// that unlock as a visitor explores.
+// The fan zone tray: small missions that unlock as a visitor explores.
 import { animate } from 'motion';
 import { on, emit, store } from './hub.js';
 
@@ -78,9 +77,6 @@ export function setupMissions(reducedMotion) {
   button.onclick = () => toggle(tray.hidden);
   addEventListener('pointerdown', (e) => { if (!tray.contains(e.target) && !button.contains(e.target)) toggle(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
-  // the tray gets out of the way of whatever it started
-  for (const id of ['#wave', '#photo', '#help-button']) $(id).addEventListener('click', () => toggle(false));
-
   const help = $('#help');
   $('#help-button').onclick = () => help.showModal();
   help.querySelector('.close').onclick = () => help.close();

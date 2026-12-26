@@ -232,6 +232,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     if (open) Object.assign(posing, { name: near() === LAST ? 'captain' : 'wave', time: 4 });
   };
   const near = () => Math.round(sNow);
+  // the same moves, one tap away without going into photo mode
+  $('#dock').addEventListener('click', (e) => {
+    const name = e.target.closest('[data-emote]')?.dataset.emote;
+    if (name) Object.assign(posing, { name, time: 3.5 });
+  });
   $('#photo').addEventListener('click', () => setPhoto(true));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && photoMode) setPhoto(false); });
   poseBar.addEventListener('click', (e) => {

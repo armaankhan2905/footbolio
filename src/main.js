@@ -1,0 +1,162 @@
+import '@fontsource/anton';
+import '@fontsource-variable/inter';
+import './style.css';
+import { animate, inView, stagger } from 'motion';
+import { profile, semesters, squad, hackathons, certificates, skills } from './data.js';
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const link = (href, text, className = 'btn') => el('a', { href, textContent: text, className, target: '_blank', rel: 'noopener' });
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- content from data.js ----------
+$('#resume').href = profile.resume;
+$('#links').append(
+  link(profile.linkedin, 'LinkedIn ↗'), link(profile.github, 'GitHub ↗'),
+  link(profile.leetcode, 'LeetCode ↗'), link(profile.resume, 'Résumé ↗'),
+);
+$('#semesters').append(...semesters.map((s) => el('details', {},
+  el('summary', {}, el('span', { textContent: `Semester ${s.sem}${s.note ? ` · ${s.note}` : ''}` }), el('em', { textContent: s.sgpa.toFixed(2) })),
+  el('ul', {}, ...s.subjects.map(([name, grade]) => el('li', {}, el('span', { textContent: name }), el('b', { textContent: grade })))),
+)));
+$('#hackathons').append(...hackathons.map((h) => el('li', { textContent: h })));
+$('#certificates').append(...certificates.map(([title, by, url]) => el('li', {},
+  url ? link(url, title, '') : el('div', { textContent: title }), el('span', { textContent: by }))));
+$('#skills').append(...skills.map((s) => {
+  const row = el('div', {}, el('h3', { textContent: s.group }), el('ul', { className: 'tags' }, ...s.items.map((i) => el('li', { textContent: i }))));
+  row.style.setProperty('--c', s.color);
+  return row;
+}));
+
+// ---------- scouting report ----------
+const dossier = $('#dossier');
+let openIndex = 0;
+function openProject(i) {
+  openIndex = (i + squad.length) % squad.length;
+  const p = squad[openIndex];
+  dossier.style.setProperty('--c', p.color);
+  $('#d-no').textContent = p.no;
+  $('#d-meta').textContent = `${p.pos} · ${p.meta}`;
+  $('#d-name').textContent = p.name;
+  $('#d-tag').textContent = p.tag;
+  $('#d-text').textContent = p.text;
+  $('#d-tech').replaceChildren(...p.tech.map((t) => el('li', { textContent: t })));
+  $('#d-links').replaceChildren(...[p.live && link(p.live, 'Live demo ↗', 'btn primary'), link(p.repo, 'Code on GitHub ↗')].filter(Boolean));
+  if (!dossier.open) {
+    dossier.showModal();
+    if (!reducedMotion) animate(dossier, { opacity: [0, 1], y: [40, 0], scale: [0.95, 1] }, { type: 'spring', bounce: 0.25, duration: 0.5 });
+  }
+}
+dossier.querySelector('.close').onclick = () => dossier.close();
+dossier.onclick = (e) => { if (e.target === dossier) dossier.close(); };
+$('#d-prev').onclick = () => openProject(openIndex - 1);
+$('#d-next').onclick = () => openProject(openIndex + 1);
+
+let hoverCard = () => {};
+$('#roster').append(...squad.map((p, i) => {
+  const b = el('button', { type: 'button' }, el('i', { textContent: p.no }), p.name);
+  b.style.setProperty('--c', p.color);
+  b.onclick = () => openProject(i);
+  b.onpointerenter = b.onfocus = () => hoverCard(i);
+  b.onpointerleave = b.onblur = () => hoverCard(-1);
+  return b;
+}));
+
+// ---------- chapters ----------
+const chapters = [...document.querySelectorAll('.chapter')];
+const timeline = chapters.map((c) => {
+  const a = el('a', { href: `#${c.id}` }, el('span', { textContent: c.dataset.title }), el('i'));
+  a.setAttribute('aria-label', c.dataset.title);
+  $('#timeline').append(a);
+  return a;
+});
+
+if (!reducedMotion) {
+  for (const panel of document.querySelectorAll('.panel')) {
+    inView(panel, () => {
+      animate([...panel.children], { opacity: [0, 1], y: [22, 0] }, { delay: stagger(0.06), duration: 0.45 });
+    }, { amount: 0.25 });
+  }
+}
+
+const setFacts = (on) => {
+  const current = chapters[Math.round(chapterProgress().s)];
+  document.body.classList.toggle('facts', on);
+  $('#facts').setAttribute('aria-pressed', on);
+  $('#facts').textContent = on ? 'Back to 3D' : 'Just the facts';
+  current?.scrollIntoView({ behavior: 'instant' });
+};
+$('#facts').onclick = () => setFacts(!document.body.classList.contains('facts'));
+
+// s = chapter index, fractional while running between two chapters.
+export function chapterProgress() {
+  const vh = window.innerHeight, y = window.scrollY;
+  for (let i = chapters.length - 1; i >= 0; i--) {
+    const top = chapters[i].offsetTop;
+    if (y < top - 1 && i > 0) continue;
+    const next = chapters[i + 1];
+    const hold = chapters[i].offsetHeight - vh;
+    if (!next || y <= top + hold) return { s: i, p: Math.min(1, Math.max(0, (y - top) / Math.max(1, hold))) };
+    return { s: i + Math.min(1, (y - top - hold) / Math.max(1, next.offsetTop - top - hold)), p: 1 };
+  }
+  return { s: 0, p: 0 };
+}
+
+// ---------- highlights tour and keyboard ----------
+let tourTimer = 0;
+const goTo = (i) => chapters[Math.max(0, Math.min(chapters.length - 1, i))].scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
+const stopTour = () => { clearInterval(tourTimer); tourTimer = 0; };
+$('#tour').onclick = () => {
+  stopTour();
+  let i = 1;
+  goTo(i);
+  tourTimer = setInterval(() => { goTo(++i); if (i >= chapters.length - 1) stopTour(); }, 4200);
+};
+for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+  addEventListener(type, (e) => { if (tourTimer && e.target.id !== 'tour') stopTour(); }, { passive: true });
+}
+addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const here = Math.round(chapterProgress().s);
+  if (e.key === 'ArrowRight') goTo(here + 1);
+  if (e.key === 'ArrowLeft') goTo(here - 1);
+});
+
+// ---------- panels fade out as they scroll away ----------
+const panels = [...document.querySelectorAll('.panel')];
+let fading = false;
+function fadePanels() {
+  fading = false;
+  const facts = document.body.classList.contains('facts');
+  for (const panel of panels) {
+    const rest = parseFloat(getComputedStyle(panel).top) || 0;
+    const gone = facts ? 0 : Math.max(0, rest - panel.getBoundingClientRect().top);
+    const opacity = Math.max(0, 1 - gone / (window.innerHeight * 0.28));
+    panel.style.opacity = opacity;
+    panel.style.visibility = opacity ? '' : 'hidden';
+  }
+}
+const queueFade = () => { if (!fading) { fading = true; requestAnimationFrame(fadePanels); } };
+addEventListener('scroll', queueFade, { passive: true });
+addEventListener('resize', queueFade);
+$('#facts').addEventListener('click', queueFade);
+queueFade();
+
+// ---------- 3D (loaded after fonts so canvas text is crisp) ----------
+async function boot() {
+  await Promise.all([document.fonts.load('40px Anton'), document.fonts.load('600 20px "Inter Variable"')]).catch(() => {});
+  try {
+    const { startGame } = await import('./game.js');
+    ({ hoverCard } = startGame({ openProject, chapterProgress, timeline, reducedMotion }));
+  } catch (err) {
+    console.error(err);
+    setFacts(true);
+    $('#facts').hidden = true;
+  }
+  $('#loader').classList.add('done');
+}
+boot();

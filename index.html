@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Armaan Khan — Matchday</title>
+  <meta name="description" content="Armaan Khan, CSE (AI/ML) student at Chitkara University. A 3D portfolio played like a football match." />
+  <meta property="og:title" content="Armaan Khan — Matchday" />
+  <meta property="og:description" content="A 3D portfolio played like a football match." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#060a18" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>" />
+</head>
+<body>
+  <div id="loader"><div class="loader-ball">⚽</div><p>Warming up…</p></div>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header class="hud top">
+    <a class="brand" href="#kickoff"><b>AK</b><span>Armaan Khan</span></a>
+    <div class="scoreboard" aria-hidden="true"><span id="half">KICK OFF</span><strong id="clock">00'</strong></div>
+    <nav class="tools">
+      <button id="sound" type="button" aria-pressed="false">Sound off</button>
+      <button id="facts" type="button" aria-pressed="false">Just the facts</button>
+      <a id="resume" target="_blank" rel="noopener">Résumé ↗</a>
+    </nav>
+  </header>
+
+  <nav class="hud timeline" aria-label="Chapters" id="timeline"></nav>
+  <p class="hud commentary" aria-live="polite"><i></i><span id="commentary"></span></p>
+  <div id="goal-flash" aria-live="assertive"></div>
+
+  <main>
+    <section id="kickoff" class="chapter" data-title="Kick off">
+      <div class="panel hero">
+        <p class="eyebrow">Matchday · Chandigarh, India</p>
+        <h1>Armaan <br /><em>Khan</em></h1>
+        <p class="lead">CSE (AI/ML) student at Chitkara University. I build backend-first, full-stack and AI applications, with a soft spot for football.</p>
+        <div class="row">
+          <a class="btn primary" href="#school">Kick off ↓</a>
+          <a class="btn" href="#squad">See my squad</a>
+          <button class="btn" type="button" id="tour">▶ Highlights</button>
+        </div>
+        <p class="hint">Scroll to dribble through my story · <button type="button" class="textbtn" id="juggle">tap the ball for keepie-uppies</button></p>
+      </div>
+    </section>
+
+    <section id="school" class="chapter" data-title="The academy">
+      <div class="panel">
+        <p class="eyebrow">The academy · Class 10 &amp; 12</p>
+        <h2>Where I first wore the armband</h2>
+        <p>I was <b>Head Boy</b> of my school in Class 10, and finished that year with <b>93%</b> in the board exams. I followed it with <b>85%</b> in the Class 12 boards.</p>
+        <p>Leading a school and keeping the marks up taught me the thing football already had: show up, organise the people around you, and stay calm late in the game.</p>
+        <ul class="stats">
+          <li><strong>93%</strong><span>Class 10</span></li>
+          <li><strong>85%</strong><span>Class 12</span></li>
+          <li><strong>C</strong><span>Head Boy</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="college" class="chapter" data-title="First half">
+      <div class="panel">
+        <p class="eyebrow">First half · BE CSE (AI/ML), 2029</p>
+        <h2>Form is climbing</h2>
+        <p><b>9.00 → 9.70 → 10.00</b> SGPA. Current CGPA <b>9.38</b>.</p>
+        <div id="semesters" class="semesters"></div>
+      </div>
+    </section>
+
+    <section id="squad" class="chapter" data-title="The squad">
+      <div class="panel">
+        <p class="eyebrow">The squad · 4-3-3</p>
+        <h2>Ten projects and a captain</h2>
+        <p>Every project is a player on my team. <b>Tap a shirt</b> on the pitch, or a name below, for the scouting report.</p>
+        <div id="roster" class="roster"></div>
+      </div>
+    </section>
+
+    <section id="trophies" class="chapter" data-title="Trophy room">
+      <div class="panel">
+        <p class="eyebrow">Trophy room</p>
+        <h2>Nine hackathons. Still hungry.</h2>
+        <ul id="hackathons" class="tags"></ul>
+        <h3>Certifications</h3>
+        <ul id="certificates" class="certs"></ul>
+      </div>
+    </section>
+
+    <section id="training" class="chapter" data-title="Training ground">
+      <div class="panel">
+        <p class="eyebrow">Training ground</p>
+        <h2>The drills behind the matches</h2>
+        <div id="skills" class="skillset"></div>
+        <p><b>100+ LeetCode problems</b> solved while sharpening data structures and algorithms.</p>
+        <p>Off the pitch of code, it's the real one: sport, and football above all.</p>
+      </div>
+    </section>
+
+    <section id="contact" class="chapter" data-title="Final whistle">
+      <div class="panel">
+        <p class="eyebrow">Final whistle</p>
+        <h2>Sign me for your team</h2>
+        <p>Open to internships, hackathon squads and good problems. Take a penalty first: <b>click inside the goal</b>.</p>
+        <div class="row">
+          <button id="shoot" class="btn primary" type="button">⚽ Shoot</button>
+          <output id="score" class="tally">0 scored / 0 taken</output>
+        </div>
+        <div class="row" id="links"></div>
+        <button type="button" class="btn wide" data-card>★ Get my player card</button>
+        <a class="hint" href="#kickoff">↑ Replay the match</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="tip" role="presentation"></div>
+
+  <dialog id="dossier" aria-labelledby="d-name">
+    <button class="close" type="button" aria-label="Close">✕</button>
+    <div class="shirt" id="d-no"></div>
+    <p class="eyebrow" id="d-meta"></p>
+    <h2 id="d-name"></h2>
+    <p class="lead" id="d-tag"></p>
+    <p id="d-text"></p>
+    <ul class="tags" id="d-tech"></ul>
+    <div class="row" id="d-links"></div>
+    <div class="row pager"><button class="btn" type="button" id="d-prev">← Previous</button><button class="btn" type="button" id="d-next">Next player →</button></div>
+  </dialog>
+
+  <dialog id="card" aria-label="Armaan Khan player card">
+    <button class="close" type="button" aria-label="Close">✕</button>
+    <canvas width="700" height="980" role="img" aria-label="Armaan Khan, CGPA 9.38, 10 projects, 9 hackathons, 7 certifications, 100+ LeetCode problems, 93% in Class 10, 85% in Class 12"></canvas>
+    <button type="button" class="btn primary" id="save-card">Save as image</button>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 // A spoken commentator (only when sound is on) and a souvenir match photo.
 import { DISPLAY, BODY } from '../scene/util.js';
+import { on as listen } from './hub.js';
 
 export function setupCommentator() {
   const line = document.querySelector('#commentary');
@@ -21,6 +22,7 @@ export function setupCommentator() {
   };
   new MutationObserver(say).observe(line, { childList: true });
   sound.addEventListener('click', () => (on() ? say() : speechSynthesis.cancel()));
+  listen('enter', say); // greet the visitor as they walk in
 }
 
 export function setupPhoto(renderer, scene, camera) {

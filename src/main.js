@@ -2,7 +2,7 @@ import '@fontsource/anton';
 import '@fontsource-variable/inter';
 import './style.css';
 import { animate, inView, stagger } from 'motion';
-import { emit } from './extras/hub.js';
+import { emit, store } from './extras/hub.js';
 import { setupMissions } from './extras/missions.js';
 import { setupBroadcast } from './extras/broadcast.js';
 import { setupScouting } from './extras/scouting.js';
@@ -189,6 +189,29 @@ async function boot() {
     $('#facts').hidden = true;
     $('#sound').hidden = true;
   }
-  $('#loader').classList.add('done');
+  openGates();
+}
+
+// Browsers only allow sound after a click, so the visitor walks in through a
+// button. Anyone who has muted the site before goes straight through.
+function openGates() {
+  const loader = $('#loader');
+  if (document.body.classList.contains('facts') || !store.get('sound', true)) {
+    loader.classList.add('done');
+    emit('enter');
+    return;
+  }
+  loader.classList.add('ready');
+  loader.querySelector('p').textContent = 'The stadium is ready';
+  document.documentElement.style.overflow = 'hidden';
+  const enter = (quiet) => {
+    if (quiet) $('#sound').click();
+    document.documentElement.style.overflow = '';
+    loader.classList.add('done');
+    emit('enter');
+  };
+  $('#enter').onclick = () => enter(false);
+  $('#enter-quiet').onclick = () => enter(true);
+  $('#enter').focus();
 }
 boot();

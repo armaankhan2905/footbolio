@@ -50,7 +50,7 @@ export function createAudio(button) {
   const gestures = ['pointerdown', 'pointerup', 'keydown', 'click'];
   function unlock(e) {
     // the sound button handles its own clicks
-    if (!on || button.contains(e.target)) return;
+    if (!on || button.contains(e.target) || e.target.closest?.('#enter-quiet')) return;
     if (!ctx) init();
     apply();
     if (ctx.state === 'running') gestures.forEach((g) => removeEventListener(g, unlock, true));

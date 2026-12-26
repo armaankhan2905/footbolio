@@ -250,6 +250,12 @@ body.facts #poses { display: none; }
 
 #sound i { font-style: normal; }
 
+#loader .gate { display: none; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; }
+#loader.ready .gate { display: flex; }
+#loader.ready .loader-bar, #loader.ready small { display: none; }
+#loader .gate .btn { font-size: 17px; padding: 13px 30px; }
+#loader.ready { background: rgba(6, 10, 24, .82); }
+
 /* "Just the facts": a plain, fast page */
 body.facts #stage, body.facts [data-card], body.facts #tour, body.facts .timeline, body.facts .commentary, body.facts .scoreboard, body.facts .hint, body.facts #shoot, body.facts #score { display: none; }
 body.facts main { pointer-events: auto; padding: 80px 16px 40px; max-width: 760px; margin: 0 auto; }

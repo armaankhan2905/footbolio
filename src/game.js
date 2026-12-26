@@ -70,6 +70,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const stadium = createStadium(scene);
   const stations = createStations(scene);
   const audio = createAudio($('#sound'));
+  let entered = false;
+  on('enter', () => {
+    entered = true;
+    audio.whistle();
+  });
   if (!coarse) createBeams(scene);
   const motes = createMotes(scene, coarse ? 140 : 260);
   const fireworks = createFireworks(scene);
@@ -424,7 +429,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     camera.lookAt(camLook);
     const shift = THREE.MathUtils.lerp(a.shift, b.shift, f);
     // opening fly-in from the stands
-    intro = sNow > 0.05 ? 0 : Math.max(0, intro - Math.min(raw, 0.05) / 2.6);
+    intro = sNow > 0.05 ? 0 : entered ? Math.max(0, intro - Math.min(raw, 0.05) / 2.6) : intro;
     if (intro > 0) {
       const k = intro * intro * intro;
       camPos.lerp(introPos, k);

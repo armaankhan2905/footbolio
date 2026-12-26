@@ -118,7 +118,7 @@ export function setupCard(renderer) {
 
   function open() {
     face ??= portrait(renderer);
-    draw(canvas, face, store.get('missions', []).length >= 12);
+    draw(canvas, face, store.get('missions', []).filter((id) => id !== 'quiz').length >= 11);
     dialog.showModal();
     animate(canvas, { rotateY: [-180, 0], scale: [0.5, 1] }, { type: 'spring', duration: 1.1, bounce: 0.25 });
   }

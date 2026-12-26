@@ -16,7 +16,7 @@ npm run build    # production files in dist/
 - Penalties, free kicks past a wall, a five-shot shootout and corner targets.
 - Fan missions, TV banners, big screens, a Mexican wave, night, dusk and rain.
 - Squad filters, skill-to-project links, a transfer offer and a player card.
-- A pose picker, match photo, scout's quiz and a printable one-page programme.
+- A pose picker, match photo and a printable one-page programme.
 - "Just the facts" turns it all into a plain page.
 
 ## Editing

@@ -14,14 +14,14 @@ const MISSIONS = [
   ['hattrick', 'Hat-trick', 'Score three goals'],
   ['fulltime', 'Full 90', 'Reach the final whistle'],
   ['signed', 'Sealed it', 'Sign the transfer offer'],
-  ['quiz', 'Head scout', 'Ace the scout’s quiz'],
 ];
 
 // which chapter each mission is played in
-const WHERE = { kickoff: 'school', keepie: 'kickoff', scout: 'squad', verify: 'certifications', wave: 'kickoff', goal: 'contact', topbins: 'contact', freekick: 'contact', hattrick: 'contact', fulltime: 'contact', signed: 'contact', quiz: 'contact' };
+const WHERE = { kickoff: 'school', keepie: 'kickoff', scout: 'squad', verify: 'certifications', wave: 'kickoff', goal: 'contact', topbins: 'contact', freekick: 'contact', hattrick: 'contact', fulltime: 'contact', signed: 'contact' };
 
 export function setupMissions(reducedMotion) {
-  const done = new Set(store.get('missions', []));
+  // saved progress may hold missions that no longer exist
+  const done = new Set(store.get('missions', []).filter((id) => MISSIONS.some((m) => m[0] === id)));
   const button = document.querySelector('#missions-button');
   const panel = document.querySelector('#missions');
   const list = panel.querySelector('ul');
@@ -100,7 +100,6 @@ export function setupMissions(reducedMotion) {
   on('certificate', () => unlock('verify'));
   on('wave', () => unlock('wave'));
   on('signed', () => unlock('signed'));
-  on('quiz', () => unlock('quiz'));
   on('goal', ({ mode, target, goals }) => {
     if (mode !== 'freekick') unlock('goal');
     if (mode === 'freekick') unlock('freekick');

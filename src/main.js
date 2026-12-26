@@ -6,7 +6,6 @@ import { emit, store } from './extras/hub.js';
 import { setupMissions } from './extras/missions.js';
 import { setupBroadcast } from './extras/broadcast.js';
 import { setupScouting } from './extras/scouting.js';
-import { setupQuiz } from './extras/quiz.js';
 import { setupProgramme } from './extras/programme.js';
 import { profile, semesters, squad, hackathons, certificates, skills } from './data.js';
 
@@ -88,7 +87,6 @@ $('#roster').append(...squad.map((p, i) => {
 }));
 
 setupScouting({ openProject, reducedMotion });
-setupQuiz(reducedMotion);
 setupProgramme();
 
 // ---------- chapters ----------

@@ -1,6 +1,7 @@
 // Camera, the dribbling run, the penalty and the frame loop.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { animate } from 'motion';
 import { createStadium, SPACING } from './scene/stadium.js';
 import { createStations, GOAL } from './scene/stations.js';
@@ -24,7 +25,7 @@ const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHOTS = [
   { cam: [0.25, 1.65, 4.7], look: [0, 1.2, 0], player: [0, 0, 0], face: -0.22, pose: 'juggle', shift: 0.2 },
   { cam: [0.2, 2.2, 7.4], look: [0.1, 1.95, -0.5], player: [0, 0.28, 0], face: 0, pose: 'proud', shift: 0.19, wide: 1.42 },
-  { cam: [0.2, 2.9, 9.4], look: [0.2, 2.35, -1.6], player: [-2.5, 0, -0.6], face: 0.2, pose: 'present', shift: 0.19, wide: 1.22 },
+  { cam: [0.2, 2.9, 9.4], look: [0.2, 2.35, -1.6], player: [-2.95, 0, -0.35], face: 0.2, pose: 'present', shift: 0.19, wide: 1.22 },
   { cam: [0, 12.2, 14.4], look: [0, 0.4, 0], player: [0, 0, 6], face: 0, pose: 'captain', shift: 0.18 },
   { cam: [0, 3.5, 10.4], look: [0, 1.5, -1], player: [-0.8, 0, 0.9], face: 0.08, pose: 'lift', shift: 0.2, wide: 1.12 },
   { cam: [0, 3.1, 10.2], look: [0, 2.75, -1.5], player: [0, 0, 0.9], face: 0, pose: 'proud', shift: 0.2, wide: 1.45 },
@@ -37,25 +38,36 @@ const LINES = [
   'Head Boy with 93% in Class 10, then 85% in Class 12.',
   'Three semesters, three jumps: 9.00, 9.70, a perfect 10.',
   'Ten projects in a 4-3-3. Tap any shirt.',
-  'Silverware time! Top 10 at Google Cloud’s HackSprint.',
+  'Silverware time! Top 10 at Digital Campus 2.0.',
   'Seven certificates on the wall. Tap one to verify it.',
   'Training never stops: Python, Java, React, AI.',
-  'Penalty! The whole stadium is watching you.',
+  'Drag from the ball to the goal, then let go.',
 ];
 const MORE = [
-  'Tap the ball for keepie-uppies, or drag to walk the camera round him.',
-  'Press W, or the wave button, and watch the stands respond.',
+  'Drag the pitch to look around him.',
+  'Press W and watch the stands respond.',
   'Tap a pillar for that semester’s subjects and grades.',
   'Filter the squad: AI, security or full-stack.',
   'Tap a trophy to hear the story behind it.',
   'Two Microsoft Azure fundamentals among them.',
   'Tap a skill with a number to see which players use it.',
-  'Try a free kick, or a five-shot shootout.',
+  'Try a free kick and curl it round the wall.',
 ];
 // extra camera height mid-run, to clear the boards and trophies he passes
 const LIFT = [0, 0, 5, 0, 2.4, 0, 0, 0];
 const CERTS = 5, LAST = 7; // chapter numbers
 const HALVES = ['KICK OFF', 'ACADEMY', 'FIRST HALF', 'THE SQUAD', 'TROPHIES', 'CERTIFIED', 'TRAINING', 'FULL TIME'];
+
+// Opaque solids cast; flat signs, glows and glass do not.
+function castShadows(scene) {
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.geometry.type === 'PlaneGeometry') return;
+    const { material: m } = o;
+    if (m.transparent || m.isShaderMaterial || m.isMeshBasicMaterial) return;
+    o.castShadow = !o.userData.still;
+    o.receiveShadow = true;
+  });
+}
 
 export function startGame({ openProject, chapterProgress, timeline, reducedMotion }) {
   const canvas = $('#stage');
@@ -63,9 +75,19 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const coarse = matchMedia('(pointer: coarse)').matches;
   const maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.3 : 1.6);
   let ratio = maxRatio;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  // real shadows are worth it on a computer; phones keep the soft blobs
+  renderer.shadowMap.enabled = !coarse;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x0a1230, 26, 105);
+  // something for the silverware to reflect (on the metal only: set on the whole
+  // scene it would light the matte surfaces too and wash out the shadows)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const reflections = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   const stadium = createStadium(scene);
   const stations = createStations(scene);
@@ -92,6 +114,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const world = (i, a) => vec(a[0], a[1], a[2] - i * SPACING);
   const shots = SHOTS.map((s, i) => ({ ...s, cam: world(i, s.cam), look: world(i, s.look), player: world(i, s.player) }));
 
+  // the run ahead lights up only while he is on the move
+  const route = new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0, depthWrite: false });
   {
     const dashes = [];
     for (let i = 0; i < shots.length - 1; i++) {
@@ -99,7 +123,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       const angle = Math.atan2(to.x - from.x, to.z - from.z);
       for (let u = 0.07; u < 0.95; u += 0.028) {
         const dz = from.z + (to.z - from.z) * u;
-        if (Math.abs(dz + 3 * SPACING) < 10) continue; // keep the squad pitch clean
+        if (Math.abs(dz + 3 * SPACING) < 10 || Math.abs(dz + 4 * SPACING - 2) < 6) continue; // keep the squad pitch and red carpet clean
         const d = new THREE.PlaneGeometry(0.11, 0.5);
         d.rotateX(-Math.PI / 2);
         d.rotateY(angle);
@@ -107,7 +131,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
         dashes.push(d);
       }
     }
-    scene.add(new THREE.Mesh(mergeGeometries(dashes), new THREE.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: 0.5, depthWrite: false })));
+    scene.add(new THREE.Mesh(mergeGeometries(dashes), route));
   }
 
   const hero = createPlayer();
@@ -119,7 +143,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   // the cup Armaan holds overhead in the trophy room
   const heldCup = new THREE.Group();
   {
-    const gold = new THREE.MeshPhongMaterial({ color: 0xffd25e, emissive: 0x6a4700, shininess: 100, side: THREE.DoubleSide });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffd25e, metalness: 1, roughness: 0.2, envMapIntensity: 1.05, emissive: 0x4a3200, side: THREE.DoubleSide });
     const pts = [[0.001, 0], [0.1, 0], [0.04, 0.06], [0.035, 0.14], [0.13, 0.2], [0.17, 0.38], [0.15, 0.38], [0.001, 0.24]].map(([x, y]) => new THREE.Vector2(x, y));
     heldCup.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 24), gold));
     const shine = glow(0xffd25e, 0.9, 0.5);
@@ -131,6 +155,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const ball = makeBall(0.17);
   const ballShadow = blobShadow(0.55);
   scene.add(ball, ballShadow);
+  scene.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMap = reflections; });
+  if (!coarse) {
+    castShadows(scene);
+    ballShadow.material.opacity = 0.45;
+  }
 
   // ---------- confetti ----------
   const COUNT = 260;
@@ -184,24 +213,43 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     onCommentary: (text) => { $('#commentary').textContent = text; idle = 0; },
     onCheer(size) {
       cheer = 1;
-      burst(vec(0, 2, setpiece.goalZ + 1));
+      burst(vec(heroPos.x, 3.6, heroPos.z + 3)); // behind him, clear of the lens
       if (!reducedMotion) for (let k = 0; k < 2 + size * 2; k++) setTimeout(volley, k * 220);
     },
   });
-  const shoot = (x, y) => { if (sNow > LAST - 0.1) setpiece.shoot(x, y); };
+  const shoot = (...target) => { if (sNow > LAST - 0.1) setpiece.shoot(...target); };
   $('#shoot').onclick = () => shoot();
 
   // ---------- photo poses ----------
   const posing = { name: 'wave', time: 0 };
   const poseBar = $('#poses');
-  $('#photo').addEventListener('click', () => { poseBar.hidden = !poseBar.hidden; });
+  let photoMode = false;
+  const setPhoto = (open) => {
+    photoMode = open;
+    poseBar.hidden = !open;
+    document.body.classList.toggle('photo', open);
+    if (!open) $('#zone-button').focus({ preventScroll: true });
+    if (open) Object.assign(posing, { name: near() === LAST ? 'captain' : 'wave', time: 4 });
+  };
+  const near = () => Math.round(sNow);
+  $('#photo').addEventListener('click', () => setPhoto(true));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && photoMode) setPhoto(false); });
   poseBar.addEventListener('click', (e) => {
     const name = e.target.closest('[data-pose]')?.dataset.pose;
     if (!name) return;
     if (name === 'save') { savePhoto(); return; }
-    Object.assign(posing, { name, time: 8 });
+    if (name === 'exit') { setPhoto(false); return; }
+    Object.assign(posing, { name, time: 60 });
   });
-  on('chapter', () => { poseBar.hidden = true; posing.time = 0; });
+  on('chapter', (i) => {
+    if (photoMode) setPhoto(false);
+    drag = null;
+    posing.time = 0;
+    $('#gamebar').inert = i !== LAST;
+    // at the goal a drag aims, so it must not scroll the page on touch screens
+    canvas.style.touchAction = i === LAST ? 'none' : '';
+    setpiece.cancelAim();
+  });
 
   // ---------- crowd wave ----------
   let wave = -1;
@@ -242,7 +290,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const tip = $('#tip');
   let down = null;
   const setRay = (e) => {
-    pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    // the canvas is narrower than the window where a scrollbar shows
+    pointer.set((e.clientX / canvas.clientWidth) * 2 - 1, -(e.clientY / canvas.clientHeight) * 2 + 1);
     ray.setFromCamera(pointer, camera);
   };
   const faces = stations[3].cards.map((c) => c.face);
@@ -251,8 +300,41 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   const pickCertificate = () => ray.intersectObjects(stations[CERTS].faces, false)[0]?.object.userData.certificate ?? -1;
   const look = { x: 0, y: 0 };
 
+  // Aiming: where the drag ends is the target, how far it bows out is the bend.
+  let drag = null;
+  const goalPlane = new THREE.Plane(vec(0, 0, 1), -setpiece.goalZ);
+  function readDrag() {
+    const [x0, y0] = drag[0], [x1, y1] = drag.at(-1);
+    setRay({ clientX: x1, clientY: y1 });
+    const hit = ray.ray.intersectPlane(goalPlane, vec(0, 0, 0));
+    if (!hit) return null;
+    const length = Math.hypot(x1 - x0, y1 - y0);
+    let bow = 0;
+    if (length > 40) {
+      for (const [x, y] of drag) {
+        const off = ((y1 - y0) * (x - x0) - (x1 - x0) * (y - y0)) / length;
+        if (Math.abs(off) > Math.abs(bow)) bow = off;
+      }
+    }
+    // small wobbles are not a bend; upward drags have a negative y direction
+    const bend = Math.abs(bow) < length * 0.05 ? 0 : clamp((-bow / length) * 3, -1.15, 1.15);
+    return [hit.x, hit.y, bend];
+  }
+  // A shot is a drag up the pitch, or a tap inside the goal. Anything else is a slip.
+  function isShot([x, y]) {
+    const [x0, y0] = drag[0], [x1, y1] = drag.at(-1);
+    if (Math.hypot(x1 - x0, y1 - y0) < 12) return Math.abs(x) < GOAL.halfWidth && y > 0 && y < GOAL.height;
+    return y1 < y0 + 12;
+  }
   const orbit = { yaw: 0, from: null };
   addEventListener('pointermove', (e) => {
+    if (drag) {
+      drag.push([e.clientX, e.clientY]);
+      const shotAim = readDrag();
+      if (shotAim && isShot(shotAim)) setpiece.aim(...shotAim);
+      else setpiece.cancelAim();
+      return;
+    }
     if (orbit.from !== null) orbit.yaw = clamp((orbit.from - e.clientX) / window.innerWidth * 2.6, -1.15, 1.15);
     look.x = e.clientX / window.innerWidth - 0.5;
     look.y = e.clientY / window.innerHeight - 0.5;
@@ -290,13 +372,33 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     }
   });
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
     down = [e.clientX, e.clientY];
-    orbit.from = e.clientX;
+    if (sNow > LAST - 0.1 && !photoMode) {
+      drag = [down];
+      canvas.setPointerCapture(e.pointerId);
+    } else orbit.from = e.clientX;
   });
   const release = () => { orbit.from = null; };
   addEventListener('pointerup', release);
-  addEventListener('pointercancel', release);
+  addEventListener('pointercancel', () => {
+    release();
+    drag = null;
+    setpiece.cancelAim();
+  });
   canvas.addEventListener('pointerup', (e) => {
+    if (drag) {
+      drag.push([e.clientX, e.clientY]);
+      const shotAim = readDrag(), good = shotAim && isShot(shotAim), pulled = drag.at(-1)[1] - drag[0][1];
+      drag = null;
+      if (good) shoot(...shotAim);
+      else {
+        setpiece.cancelAim();
+        // a finger pulled down the screen means "scroll back", as anywhere else
+        if (e.pointerType === 'touch' && pulled > 40) scrollBy({ top: -pulled * 2.5, behavior: 'smooth' });
+      }
+      return;
+    }
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return;
     setRay(e);
     if (sNow < 0.2) {
@@ -329,17 +431,14 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
         hop = 1.6; cheer = Math.max(cheer, 0.6); audio.cheer();
         $('#commentary').textContent = SHOUTS[shout++ % SHOUTS.length];
       }
-    } else {
-      const hit = ray.ray.intersectPlane(new THREE.Plane(vec(0, 0, 1), -setpiece.goalZ), vec(0, 0, 0));
-      if (hit) shoot(hit.x, hit.y);
     }
   });
 
   // ---------- size & quality ----------
   let width = 0, height = 0, narrow = false;
   function resize() {
-    width = window.innerWidth; height = window.innerHeight;
-    narrow = width <= 820 && height > width; // sideways phones use the side-by-side layout
+    width = canvas.clientWidth || window.innerWidth; height = canvas.clientHeight || window.innerHeight;
+    narrow = window.innerWidth <= 820 && height > width; // sideways phones use the side-by-side layout
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -362,7 +461,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
 
   // ---------- frame ----------
   let sNow = chapterProgress().s;
-  let intro = reducedMotion ? 0 : 1, zoom = 0;
+  let intro = reducedMotion ? 0 : 1, zoom = 0, photoEase = 0, reverse = 0;
   const introPos = vec(-17, 15, 24), introLook = vec(0, 2, -14);
   let idle = 0, chatter = 0, still = 0;
   let facing = 0, last = performance.now(), active = -1, t = 0;
@@ -398,8 +497,9 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       emit('chapter', near);
       $('#commentary').textContent = LINES[near];
       $('#half').textContent = HALVES[near];
-      if (!reducedMotion) animate($('#commentary'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.35 });
+      if (!reducedMotion) animate($('#commentary'), { opacity: [0, 1] }, { duration: 0.4 });
     }
+    $('#marker').style.cssText = `left:${(sNow / LAST) * 100}%;rotate:${sNow * 620}deg`;
     $('#clock').textContent = `${String(Math.round((sNow / LAST) * 90)).padStart(2, '0')}'`;
 
     // camera
@@ -413,7 +513,9 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     // follow the free-kick taker back from the goal
     const atGoal = clamp(1 - (LAST - sNow), 0, 1);
     setpiece.standOffset(stand).multiplyScalar(atGoal);
-    camPos.addScaledVector(stand, 0.7);
+    camPos.x += stand.x * 1.1;
+    camPos.z += stand.z * 0.8;
+    camLook.x += stand.x * 0.65;
     camPos.y += stand.z * 0.12;
     // lean in while the kick is being taken
     const kick = setpiece.state;
@@ -422,6 +524,16 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     if (zoom > 0.001) {
       camPos.lerp(tmp.set(0.2 + kick.aim.x * 0.2, 3, setpiece.goalZ + 11 + Math.max(0, stand.z)), zoom * 0.7);
       camLook.lerp(tmp.set(-0.2 + kick.aim.x * 0.3, 1.1, setpiece.goalZ), zoom * 0.7);
+    }
+    // after a goal, swing round to the goal side to watch him celebrate
+    const cut = setpiece.scored() && kick.time > 0.55 && kick.time < 2.7 && !reducedMotion ? 1 : 0;
+    reverse = damp(reverse, cut, cut ? 3.4 : 4.5, dt);
+    if (reverse > 0.002) {
+      const k = smooth(clamp(reverse, 0, 1));
+      // travel in an arc, not through him
+      camPos.lerp(tmp.set(heroPos.x + 1.3, 1.5, heroPos.z - 4.6), k);
+      camPos.x += Math.sin(k * Math.PI) * 5.5;
+      camLook.lerp(tmp.set(heroPos.x, 1.15, heroPos.z), k);
     }
     if (orbit.from === null) orbit.yaw = damp(orbit.yaw, 0, 2.2, dt);
     if (Math.abs(orbit.yaw) > 0.001) camPos.sub(camLook).applyAxisAngle(UP, orbit.yaw).add(camLook);
@@ -437,8 +549,12 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       camera.position.copy(camPos);
       camera.lookAt(camLook);
     }
+    photoEase = damp(photoEase, photoMode ? 1 : 0, 5, dt);
     // move the subject out from behind the text panel
-    camera.setViewOffset(width, height, narrow ? 0 : -width * shift, narrow ? height * (aspect > 0.7 ? 0.17 : 0.21) : 0, width, height);
+    camera.setViewOffset(width, height, narrow ? 0 : -width * shift * (1 - photoEase), narrow ? height * (aspect > 0.7 ? 0.17 : 0.21) * (1 - photoEase) : 0, width, height);
+    // the key light and its shadow travel with the action
+    stadium.lights.key.target.position.set(camLook.x, 0, camLook.z);
+    stadium.lights.key.position.set(camLook.x + 7, 15, camLook.z + 9);
     stadium.dome.position.copy(camera.position);
     stadium.skyline.position.set(camera.position.x * 0.9, 0, camera.position.z - 150);
 
@@ -449,7 +565,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     const dx = heroPos.x - prev.x, dz = heroPos.z - prev.z;
     const speed = Math.hypot(dx, dz) / Math.max(dt, 0.001);
     const running = speed > 0.8;
-    const want = running ? Math.atan2(dx, dz) : shots[near].face;
+    const want = cut ? Math.PI - 0.27 : running ? Math.atan2(dx, dz) : shots[near].face;
     facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * Math.min(1, dt * 9);
     hero.root.position.copy(heroPos);
 
@@ -501,15 +617,19 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       // step-overs: the ball shifts side to side ahead of him, or stays tight in a spin
       local(spin ? Math.sin(spin) * 0.3 : Math.sin(t * 9) * 0.22, spin ? Math.cos(spin) * 0.45 : 0.75 + Math.sin(t * 7) * 0.18, 0.17);
       ball.rotation.x += dz * -5.5; ball.rotation.z += dx * -5.5;
-    } else if (shots[near].pose === 'juggle') {
+    } else if (pose === 'juggle') {
       const u = ((t * 5.2 - Math.PI / 2) / (Math.PI * 2)) % 1;
       if (u < juggle.phase && u > 0.2) juggle.tapped = false;
       juggle.phase = u;
       local(-0.1, 0.48, heroPos.y + 0.42 + Math.sin(u * Math.PI) * 0.5);
       ball.rotation.x += dt * 5; ball.rotation.y += dt * 2;
     } else {
+      // set down beside him rather than snapping there
       local(-0.42, 0.25, heroPos.y + 0.17);
+      if (ball.position.distanceToSquared(ballPos) < 4) ballPos.lerpVectors(ball.position, ballPos, 1 - Math.exp(-9 * dt));
     }
+    route.opacity = damp(route.opacity, running ? 0.55 : 0, 5, dt);
+    route.visible = route.opacity > 0.01;
     ball.position.copy(ballPos);
     ball.visible = ballShadow.visible = Math.abs(sNow - 3) > 0.35;
     ballShadow.position.set(ballPos.x, heroPos.y + 0.014, ballPos.z);
@@ -533,6 +653,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     cheer = Math.max(0, cheer - dt * 0.35);
     atmosphere.update(t, camLook);
     spectacle.update(dt, t, camLook, cheer, near === LAST && setpiece.state.state === 'flying' && !reducedMotion ? ball.position : null);
+    scenery.gate.position.y = -8 * smooth(clamp((sNow - 2.04) / 0.16, 0, 1));
+    document.body.classList.toggle('between', Math.abs(sNow - near) > 0.04);
     if (sNow > LAST - 1) scenery.update(dt, setpiece.scored() && !reducedMotion);
     if (wave >= 0) {
       wave += dt / 4.5;

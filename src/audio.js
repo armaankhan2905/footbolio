@@ -41,8 +41,7 @@ export function createAudio(button) {
   }
 
   function label() {
-    button.querySelector('i').textContent = on ? '🔊' : '🔇';
-    button.querySelector('span').textContent = on ? 'Sound on' : 'Sound off';
+    button.querySelector('use').setAttribute('href', on ? '#i-sound' : '#i-mute');
     button.setAttribute('aria-pressed', on);
     button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
   }

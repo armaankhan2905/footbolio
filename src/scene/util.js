@@ -115,5 +115,5 @@ export function makeBall(radius = 0.17) {
     for (let k = 0; k < 9; k++) col[i * 3 + k] = shade;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 40, emissive: 0x222228 }));
+  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: 0x1c1c22 }));
 }

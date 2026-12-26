@@ -9,17 +9,45 @@
   <meta property="og:description" content="A 3D portfolio played like a football match." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://footbolio.vercel.app/" />
-  <meta property="og:image" content="https://footbolio.vercel.app/og.png" />
+  <meta property="og:image" content="https://footbolio.vercel.app/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Armaan Khan in a number 10 shirt, juggling a ball in a floodlit stadium" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#060a18" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>" />
 </head>
 <body>
-  <div id="loader"><div class="loader-ball">⚽</div><p>Walking out of the tunnel…</p><div class="loader-bar"><i></i></div><small>Tip: click the goal at full time to take a penalty</small>
-    <div class="gate">
-      <button type="button" class="btn primary" id="enter">🔊 Enter the stadium</button>
-      <button type="button" class="textbtn" id="enter-quiet">Enter without sound</button>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="i-sound"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></g>
+    <g id="i-mute"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.5 5 5m0-5-5 5"/></g>
+    <g id="i-out"><path d="M8 16 16.5 7.5M9.5 7.5h7v7"/></g>
+    <g id="i-down"><path d="M12 5v14m-5.5-5.5L12 19l5.5-5.5"/></g>
+    <g id="i-curl-left"><path d="M13 20C4.5 15.5 4.5 8.5 13 4M7.8 3.6 13 4l-2 4.8"/></g><g id="i-curl-right"><path d="M11 20c8.500-4.500 8.500-11.500 0-16M16.200 3.600 11 4l2 4.800"/></g><g id="i-straight"><path d="M12 20V4M7.500 8.500 12 4l4.500 4.500"/></g><g id="i-left"><path d="M19 12H5m5.5-5.5L5 12l5.5 5.5"/></g>
+    <g id="i-right"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5"/></g>
+    <g id="i-play"><path d="M8 5.5v13l10.5-6.5z"/></g>
+    <g id="i-close"><path d="m6 6 12 12M18 6 6 18"/></g>
+    <g id="i-star"><path d="m12 4 2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 16.3l-5 2.9 1.2-5.6L4 9.8l5.6-.6z"/></g>
+    <g id="i-moon"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></g>
+    <g id="i-dusk"><path d="M4 18h16M7 14.5a5 5 0 0 1 10 0M12 5v2.5M4.8 8.8l1.7 1.7m12.7-1.7-1.7 1.7"/></g>
+    <g id="i-rain"><path d="M7 14a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.3 1.8A3.2 3.2 0 0 1 17.500 14zM8.500 17l-1 2.500m5-2.500-1 2.500m5-2.500-1 2.500"/></g>
+    <g id="i-crowd"><path d="M3 15c2.500 0 2.500-6 5-6s2.500 6 5 6 2.500-6 5-6 2 3 3 4.500"/></g>
+    <g id="i-camera"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.300"/></g>
+    <g id="i-help"><circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.700a2.400 2.400 0 1 1 3.300 2.300c-.7.300-1 .8-1 1.600M12 16.400v.1"/></g>
+    <g id="i-pen"><path d="m5 19 1-4L16.500 4.500l3 3L9 18z"/></g>
+    <g id="i-check"><path d="m5 12.500 4.500 4.500L19 7.500"/></g>
+  </defs></svg>
+
+  <div id="loader" role="dialog" aria-label="Match ticket">
+    <div class="ticket">
+      <div class="ticket-main">
+        <p>Matchday ticket</p>
+        <strong>Armaan<br />Khan</strong>
+        <dl><div><dt>Position</dt><dd>CSE, AI and ML</dd></div><div><dt>Shirt</dt><dd>10</dd></div><div><dt>Kick-off</dt><dd id="ticket-date">Now</dd></div></dl>
+      </div>
+      <button type="button" class="ticket-stub" id="enter" disabled><span>Opening gates</span><i></i></button>
     </div>
+    <button type="button" class="textbtn" id="enter-quiet" hidden>Enter without sound</button>
   </div>
   <a class="skip" href="#contact">Skip to contact links</a>
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -28,34 +56,36 @@
     <a class="brand" href="#kickoff"><b>AK</b><span>Armaan Khan</span></a>
     <div class="scoreboard" aria-hidden="true"><span id="half">KICK OFF</span><strong id="clock">00'</strong></div>
     <nav class="tools">
-      <button id="sound" type="button" aria-pressed="true" aria-label="Turn sound off"><i>🔊</i> <span>Sound on</span></button>
+      <button id="sound" type="button" aria-pressed="true" aria-label="Turn sound off"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg></button>
       <button id="facts" type="button" aria-pressed="false">Just the facts</button>
-      <a id="resume" target="_blank" rel="noopener">Résumé ↗</a>
+      <a id="resume" target="_blank" rel="noopener">Résumé <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg></a>
     </nav>
   </header>
 
-  <nav class="hud timeline" aria-label="Chapters" id="timeline"></nav>
-  <p class="hud commentary" aria-live="polite"><i></i><span id="commentary"></span></p>
+  <footer class="hud bottom">
+    <p class="commentary"><span id="commentary"></span></p>
+    <nav class="touchline" aria-label="Chapters" id="timeline"><b id="marker"></b></nav>
+    <button type="button" id="zone-button" aria-expanded="false" aria-controls="zone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg><span>Fan zone</span><b>0/11</b></button>
+  </footer>
   <div id="goal-flash" aria-live="assertive"></div>
 
   <main>
     <section id="kickoff" class="chapter" data-title="Kick off">
       <div class="panel hero">
-        <p class="eyebrow">Matchday · Chandigarh, India</p>
         <h1>Armaan <br /><em>Khan</em></h1>
         <p class="lead">CSE (AI/ML) student at Chitkara University. I build backend-first, full-stack and AI applications, with a soft spot for football.</p>
         <div class="row">
-          <a class="btn primary" href="#school">Kick off ↓</a>
-          <a class="btn" href="#squad">See my squad</a>
-          <button class="btn" type="button" id="tour">▶ Highlights</button>
+          <a class="btn primary" href="#school">Kick off <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></a>
+          <a class="btn" href="#squad">My projects</a>
+          <button class="btn quiet" type="button" id="tour"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg> Watch highlights</button>
         </div>
-        <p class="hint">Scroll to dribble through my story · <button type="button" class="textbtn" id="juggle">tap the ball for keepie-uppies</button></p>
+        <button type="button" class="textbtn" id="juggle">Tap the ball in time to juggle it</button>
       </div>
     </section>
 
     <section id="school" class="chapter" data-title="The academy">
       <div class="panel">
-        <p class="eyebrow">The academy · Class 10 &amp; 12</p>
+        <p class="minute"><b>13'</b> The academy</p>
         <h2>Where I first wore the armband</h2>
         <p>I was <b>Head Boy</b> of my school in Class 10, and finished that year with <b>93%</b> in the board exams. I followed it with <b>85%</b> in the Class 12 boards.</p>
         <p>Leading a school and keeping the marks up taught me the thing football already had: show up, organise the people around you, and stay calm late in the game.</p>
@@ -69,7 +99,7 @@
 
     <section id="college" class="chapter" data-title="First half">
       <div class="panel">
-        <p class="eyebrow">First half · BE CSE (AI/ML), 2029</p>
+        <p class="minute"><b>26'</b> Chitkara University, class of 2029</p>
         <h2>Form is climbing</h2>
         <p><b>9.00 → 9.70 → 10.00</b> SGPA. Current CGPA <b>9.38</b>.</p>
         <div id="semesters" class="semesters"></div>
@@ -78,9 +108,9 @@
 
     <section id="squad" class="chapter" data-title="The squad">
       <div class="panel">
-        <p class="eyebrow">The squad · 4-3-3</p>
+        <p class="minute"><b>39'</b> The squad</p>
         <h2>Ten projects and a captain</h2>
-        <p>Every project is a player on my team. <b>Tap a shirt</b> on the pitch, or a name below, for the scouting report.</p>
+        <p>Every project is a player on my team. Tap a shirt or a name for the scouting report.</p>
         <div class="segment small" id="filters" role="group" aria-label="Filter projects"></div>
         <div id="roster" class="roster"></div>
       </div>
@@ -88,7 +118,7 @@
 
     <section id="trophies" class="chapter" data-title="Trophy room">
       <div class="panel">
-        <p class="eyebrow">Trophy room</p>
+        <p class="minute"><b>51'</b> Trophy room</p>
         <h2>Nine hackathons. Still hungry.</h2>
         <ul id="hackathons" class="tags"></ul>
       </div>
@@ -96,127 +126,125 @@
 
     <section id="certifications" class="chapter" data-title="Certifications">
       <div class="panel">
-        <p class="eyebrow">Certifications</p>
+        <p class="minute"><b>64'</b> Certifications</p>
         <h2>Seven badges on the wall</h2>
-        <p>Cloud, AI and security. Tap a frame on the pitch, or <b>Verify</b> below, to check one.</p>
+        <p>Cloud, AI and security, five of them verifiable online.</p>
         <ul id="certificates" class="certs"></ul>
       </div>
     </section>
 
     <section id="training" class="chapter" data-title="Training ground">
       <div class="panel">
-        <p class="eyebrow">Training ground</p>
+        <p class="minute"><b>77'</b> Training ground</p>
         <h2>The drills behind the matches</h2>
         <div id="skills" class="skillset"></div>
-        <p class="hint">Tap a skill with a number to see which players use it.</p>
+        <p class="hint">Numbers show how many projects use a skill. Tap one to see which.</p>
         <div id="skill-result" class="skill-result" aria-live="polite"></div>
         <p><b>100+ LeetCode problems</b> solved while sharpening data structures and algorithms.</p>
-        <p>Off the pitch of code, it's the real one: sport, and football above all.</p>
+        <p>Away from code it’s sport, and football above all.</p>
       </div>
     </section>
 
     <section id="contact" class="chapter" data-title="Final whistle">
+      <div class="stack">
+      <div class="gamebar" id="gamebar" role="group" aria-label="Beat the keeper" inert>
+        <div class="game-row">
+          <div class="segment" role="group" aria-label="Game mode">
+            <button type="button" data-mode="penalty" aria-pressed="true">Penalty</button>
+            <button type="button" data-mode="freekick" aria-pressed="false">Free kick</button>
+            <button type="button" data-mode="shootout" aria-pressed="false">Shootout</button>
+          </div>
+          <button id="shoot" class="btn small" type="button">Shoot</button>
+        </div>
+        <div class="segment" id="bend" role="group" aria-label="Curve on the ball" hidden>
+          <button type="button" data-bend="-1" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-curl-left"/></svg> Curve left</button>
+          <button type="button" data-bend="0" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-straight"/></svg> Straight</button>
+          <button type="button" data-bend="1" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-curl-right"/></svg> Curve right</button>
+        </div>
+        <div class="tally"><div id="dots" hidden></div><output id="score"></output></div>
+      </div>
       <div class="panel">
-        <p class="eyebrow">Final whistle</p>
+        <p class="minute"><b>90'</b> Final whistle</p>
         <h2>Sign me for your team</h2>
-        <p>Open to internships, hackathon squads and good problems. Play first: <b>click inside the goal</b>.</p>
-        <div class="segment" role="group" aria-label="Game mode">
-          <button type="button" data-mode="penalty" aria-pressed="true">Penalty</button>
-          <button type="button" data-mode="freekick" aria-pressed="false">Free kick</button>
-          <button type="button" data-mode="shootout" aria-pressed="false">Shootout</button>
-        </div>
-        <div class="segment small" id="bend" role="group" aria-label="Bend the ball" hidden>
-          <button type="button" data-bend="-1" aria-pressed="false">↶ Bend left</button>
-          <button type="button" data-bend="0" aria-pressed="true">Straight</button>
-          <button type="button" data-bend="1" aria-pressed="false">Bend right ↷</button>
-        </div>
-        <div id="dots" hidden></div>
-        <div class="row">
-          <button id="shoot" class="btn primary" type="button">⚽ Shoot</button>
-          <output id="score" class="tally">0 scored / 0 taken</output>
-        </div>
-        <div class="row" id="links"></div>
-        <button type="button" class="btn primary wide" id="offer">✍ Make a transfer offer</button>
-        <button type="button" class="btn wide" data-card>★ Get my player card</button>
-        <a class="hint" href="#kickoff">↑ Replay the match</a>
-        <button type="button" class="textbtn" id="programme">Print the match programme</button>
+        <p>Open to internships, hackathon squads and good problems.</p>
+        <button type="button" class="btn primary wide" id="offer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"/></svg> Make a transfer offer</button>
+        <div class="links" id="links"></div>
+        <p class="extras"><button type="button" class="textbtn" data-card>Get my player card</button><button type="button" class="textbtn" id="programme">Print a one-page summary</button><a class="textbtn replay" href="#kickoff">Replay the match</a></p>
+      </div>
       </div>
     </section>
   </main>
 
-  <div class="hud dock">
-    <button type="button" id="missions-button" aria-expanded="false" aria-controls="missions">🏅 <span>Missions</span> <b>0/11</b></button>
-    <button type="button" id="weather" aria-label="Change kick-off time">🌙 Night</button>
-    <button type="button" id="wave" aria-label="Start a Mexican wave">👋 <span>Wave</span></button>
-    <button type="button" id="photo" aria-label="Save a match photo">📸 <span>Photo</span></button>
-    <button type="button" id="help-button" aria-label="How to play">?</button>
-  </div>
-  <div class="hud" id="poses" hidden role="group" aria-label="Choose a pose">
-    <span>Strike a pose</span>
-    <button type="button" data-pose="wave">👋 Wave</button>
-    <button type="button" data-pose="cheer">🎉 Jump</button>
-    <button type="button" data-pose="slide">🧎 Knee slide</button>
-    <button type="button" data-pose="plane">✈️ Aeroplane</button>
-    <button type="button" data-pose="captain">💪 Captain</button>
-    <button type="button" data-pose="save" class="primary">📸 Save photo</button>
-  </div>
-  <div class="hud" id="missions" hidden>
-    <h3>Fan missions</h3>
-    <progress max="1" value="0"></progress>
-    <ul></ul>
+  <aside class="hud" id="zone" hidden aria-label="Fan zone">
+    <div class="segment" role="group" aria-label="Kick-off time">
+      <button type="button" data-time="night"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg> Night</button>
+      <button type="button" data-time="dusk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dusk"/></svg> Dusk</button>
+      <button type="button" data-time="rain"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rain"/></svg> Rain</button>
+    </div>
+    <div class="zone-actions">
+      <button type="button" id="wave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crowd"/></svg> Start a wave</button>
+      <button type="button" id="photo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"/></svg> Photo mode</button>
+      <button type="button" id="help-button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-help"/></svg> How to play</button>
+    </div>
+    <h3>Missions</h3>
+    <ul id="missions"></ul>
+  </aside>
+  <div class="hud" id="poses" hidden role="group" aria-label="Photo mode">
+    <button type="button" data-pose="wave">Wave</button>
+    <button type="button" data-pose="cheer">Jump</button>
+    <button type="button" data-pose="slide">Knee slide</button>
+    <button type="button" data-pose="plane">Aeroplane</button>
+    <button type="button" data-pose="captain">Captain</button>
+    <button type="button" data-pose="save" class="primary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"/></svg> Save photo</button>
+    <button type="button" data-pose="exit" aria-label="Leave photo mode"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div class="hud" id="toast" role="status"><span></span><strong></strong></div>
-  <div class="hud" id="broadcast" aria-hidden="true"><em></em><div><strong></strong><span></span></div></div>
-  <div class="hud" id="progress" aria-hidden="true"><i></i></div>
-
-  <div class="hud" id="info" hidden><button type="button" aria-label="Close">✕</button><em></em><strong></strong><span></span></div>
+  <div class="hud" id="info" hidden><button type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button><em></em><strong></strong><span></span></div>
 
   <article id="print-sheet" aria-hidden="true"></article>
 
   <div id="tip" role="presentation"></div>
 
   <dialog id="help" aria-labelledby="h-title">
-    <button class="close" type="button" aria-label="Close">✕</button>
-    <p class="eyebrow">How to play</p>
-    <h2 id="h-title">The match controls</h2>
+    <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="h-title">How to play</h2>
     <ul>
-      <li><kbd>Scroll</kbd><span>Dribble between chapters</span></li>
-      <li><kbd>← →</kbd><span>Jump to the previous or next chapter</span></li>
-      <li><kbd>Drag</kbd><span>Look around the player</span></li>
-      <li><kbd>Click</kbd><span>Shirts, pillars, trophies, certificates and the goal</span></li>
-      <li><kbd>W</kbd><span>Start a Mexican wave</span></li>
-      <li><kbd>🌙</kbd><span>Switch between night, dusk and rain</span></li>
+      <li><kbd>Scroll</kbd><span>Dribble through the match</span></li>
+      <li class="keys"><kbd>← →</kbd><span>Previous or next chapter</span></li>
+      <li><kbd>Drag</kbd><span>Look around. At the goal, drag to aim. For free kicks, pick a curve too</span></li>
+      <li><kbd>Tap</kbd><span>Shirts, pillars, trophies and certificates all open</span></li>
+      <li class="keys"><kbd>W</kbd><span>Start a Mexican wave</span></li>
     </ul>
   </dialog>
 
   <dialog id="contract" aria-labelledby="c-title">
-    <button class="close" type="button" aria-label="Close">✕</button>
-    <p class="eyebrow">Official transfer offer</p>
-    <h2 id="c-title">Player: Armaan Khan</h2>
+    <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="c-title">Transfer offer</h2>
     <ul>
+      <li><span>Player</span><b>Armaan Khan</b></li>
       <li><span>Position</span><b>CSE (AI/ML) · backend-first full-stack</b></li>
       <li><span>Form</span><b>CGPA 9.38 · 10 projects · 9 hackathons</b></li>
       <li><span>Looking for</span><b>Internships and hackathon squads</b></li>
     </ul>
     <p>Sign below to open Armaan's LinkedIn and say hello. Your signature stays on this screen and is not sent or saved.</p>
     <div class="pad"><canvas width="480" height="150" aria-label="Signature box"></canvas><i>SIGNED</i></div>
-    <div class="row pager"><button class="btn" type="button" id="clear-sign">Clear</button><button class="btn primary" type="button" id="send-offer" disabled>Sign and say hello ↗</button></div>
+    <div class="row pager"><button class="btn" type="button" id="clear-sign">Clear</button><button class="btn primary" type="button" id="send-offer" disabled>Say hello <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-out"/></svg></button></div>
   </dialog>
 
   <dialog id="dossier" aria-labelledby="d-name">
-    <button class="close" type="button" aria-label="Close">✕</button>
+    <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     <div class="shirt" id="d-no"></div>
-    <p class="eyebrow" id="d-meta"></p>
+    <p class="meta" id="d-meta"></p>
     <h2 id="d-name"></h2>
     <p class="lead" id="d-tag"></p>
     <p id="d-text"></p>
     <ul class="tags" id="d-tech"></ul>
     <div class="row" id="d-links"></div>
-    <div class="row pager"><button class="btn" type="button" id="d-prev">← Previous</button><button class="btn" type="button" id="d-next">Next player →</button></div>
+    <div class="row pager"><button class="btn" type="button" id="d-prev" aria-label="Previous project"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><button class="btn" type="button" id="d-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div>
   </dialog>
 
   <dialog id="card" aria-label="Armaan Khan player card">
-    <button class="close" type="button" aria-label="Close">✕</button>
+    <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     <canvas width="700" height="980" role="img" aria-label="Armaan Khan, CGPA 9.38, 10 projects, 9 hackathons, 7 certifications, 100+ LeetCode problems, 93% in Class 10, 85% in Class 12"></canvas>
     <button type="button" class="btn primary" id="save-card">Save as image</button>
   </dialog>

@@ -169,7 +169,7 @@ function face(look) {
   geo.computeVertexNormals();
   const open = paintFace(look.skin, look);
   const shut = paintFace(look.skin, { ...look, closed: true });
-  const mat = new THREE.MeshLambertMaterial({ map: open, emissive: 0x706660, emissiveMap: open });
+  const mat = new THREE.MeshLambertMaterial({ map: open, emissive: 0x625850, emissiveMap: open });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.userData.blink = (closed) => { mat.map = mat.emissiveMap = closed ? shut : open; };
   return mesh;

@@ -46,18 +46,25 @@ function sky() {
 }
 
 function pitch(scene) {
-  const stripes = canvasTexture(64, 128, (g) => {
-    g.fillStyle = '#17713a'; g.fillRect(0, 0, 64, 64);
-    g.fillStyle = '#126232'; g.fillRect(0, 64, 64, 64);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)';
-      g.fillRect(Math.random() * 64, Math.random() * 128, 1, 2);
+  // mown bands with blades leaning each way, so the stripes catch the light
+  const stripes = canvasTexture(512, 1024, (g, w, h) => {
+    g.fillStyle = '#1a7a3f'; g.fillRect(0, 0, w, h / 2);
+    g.fillStyle = '#125e30'; g.fillRect(0, h / 2, w, h / 2);
+    for (let i = 0; i < 26000; i++) {
+      const y = Math.random() * h, light = y < h / 2;
+      const shade = Math.random();
+      g.strokeStyle = shade > 0.5 ? `rgba(150,225,140,${light ? 0.13 : 0.08})` : 'rgba(0,28,10,.15)';
+      g.lineWidth = 1 + Math.random();
+      const x = Math.random() * w;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 5, y + (light ? -1 : 1) * (4 + Math.random() * 9)); g.stroke();
     }
   });
+  stripes.anisotropy = 12;
   stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping;
-  stripes.repeat.set(12, LENGTH / 8);
+  stripes.repeat.set(6, LENGTH / 8);
   const grass = mesh(new THREE.PlaneGeometry(48, LENGTH), lambert(0xffffff, { map: stripes }), scene, 0, 0, MID);
   grass.rotation.x = -Math.PI / 2;
+  grass.receiveShadow = true;
   mesh(new THREE.PlaneGeometry(240, LENGTH + 120), lambert(0x070b16), scene, 0, -0.05, MID).rotation.x = -Math.PI / 2;
 
   const lines = [];
@@ -102,6 +109,22 @@ function stands(scene) {
     mesh(new THREE.BoxGeometry(0.5, 1.3, LENGTH), lambert(0x1a2448), scene, side * 23.2, 0.65, MID);
     mesh(new THREE.BoxGeometry(5, 0.4, LENGTH), lambert(0x10172e), scene, side * 37, 11.2, MID);
     mesh(new THREE.BoxGeometry(0.18, 0.18, LENGTH), basic(0x4d7dff), scene, side * 34.5, 11, MID);
+  }
+  // the home end behind the last goal, dressed in the stripes of his shirt
+  const kit = ['#1c62d1', '#c21a4b'].map((c) => new THREE.Color(c));
+  const back = -7 * SPACING - 16;
+  for (let row = 0; row < 6; row++) {
+    const y = 0.5 + row * 0.52, z = back - row * 1.1;
+    const g = new THREE.BoxGeometry(44, y * 2, 1.15);
+    g.translate(0, 0, z);
+    steps.push(g);
+    for (let x = -21.6; x < 21.8; x += 0.58) {
+      if (Math.random() < 0.08) continue;
+      const c = Math.random() < 0.07 ? palette[0] : kit[Math.abs(Math.floor(x / 2.4)) % 2];
+      heads.push(x + (Math.random() - 0.5) * 0.2, y + 0.32 + Math.random() * 0.1, z + 0.2);
+      colors.push(c.r, c.g, c.b);
+      seeds.push(Math.random());
+    }
   }
   mesh(mergeGeometries(steps), lambert(0x131a33), scene);
 
@@ -274,6 +297,15 @@ export function createStadium(scene) {
   scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff1dc, 2.1);
   key.position.set(5, 10, 8);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = key.shadow.camera.bottom = -11;
+  key.shadow.camera.right = key.shadow.camera.top = 11;
+  key.shadow.camera.near = 2;
+  key.shadow.camera.far = 42;
+  key.shadow.normalBias = 0.03;
+  key.shadow.radius = 2;
+  scene.add(key.target);
   const rim = new THREE.DirectionalLight(0x5d8bff, 1.7);
   rim.position.set(-8, 6, -7);
   scene.add(key, rim);

@@ -27,7 +27,7 @@ function makeWall() {
       shirts.push(leg);
     }
   }
-  group.add(new THREE.Mesh(mergeGeometries(shirts), lambert(0xe8ecf6, { emissive: 0x333846 })));
+  group.add(new THREE.Mesh(mergeGeometries(shirts), lambert(0xf0f2f8, { emissive: 0x20242e })));
   group.add(new THREE.Mesh(mergeGeometries(skins), lambert(0xc68b66, { emissive: 0x3a1f14 })));
   const shade = blobShadow(2);
   shade.scale.set(1, 0.45, 1);
@@ -67,7 +67,8 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
   const bends = [...document.querySelectorAll('[data-bend]')];
 
   function hud() {
-    $('#score').textContent = `${s.goals} scored / ${s.taken} taken · ${s.points} pts`;
+    $('#score').textContent = s.taken ? `${s.goals} of ${s.taken}, ${s.points} point${s.points === 1 ? '' : 's'}` : '';
+    $('#bend').hidden = s.mode !== 'freekick';
     const dots = $('#dots');
     dots.hidden = s.mode !== 'shootout';
     dots.replaceChildren(...Array.from({ length: 5 }, (_, i) => {
@@ -75,15 +76,11 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
       d.className = s.run[i] === undefined ? '' : s.run[i] ? 'in' : 'out';
       return d;
     }));
-    const note = document.createElement('small');
-    note.textContent = `best ${s.best}/5`;
-    dots.append(note);
-    $('#bend').hidden = s.mode !== 'freekick';
   }
 
   function place() {
     if (s.mode === 'freekick') {
-      const sx = [-2.3, 0, 2.3][(Math.random() * 3) | 0];
+      const sx = [-1.6, 0, 1.9][(Math.random() * 3) | 0];
       spot.set(sx, 0.17, z0 + 3.5);
       s.wallX = sx * 0.55 + (sx === 0 ? (Math.random() < 0.5 ? -0.55 : 0.55) : 0);
       wall.position.set(s.wallX, 0, z0 + WALL_Z);
@@ -102,9 +99,9 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
     hud();
     audio.whistle();
     onCommentary({
-      penalty: 'Penalty: click inside the goal. Hit a glowing ring for bonus points.',
-      freekick: 'Free kick: go over the wall, or choose a bend and curl it round.',
-      shootout: 'Shootout: five penalties. Make every one count.',
+      penalty: 'Drag from the ball to the goal. The glowing ring is worth more.',
+      freekick: 'Pick a curve, then drag to aim round the wall.',
+      shootout: s.best ? `Five penalties. Your best is ${s.best}.` : 'Five penalties. Make them count.',
     }[mode]);
   }
   modes.forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
@@ -114,7 +111,6 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
       bends.forEach((o) => o.setAttribute('aria-pressed', o === b));
     };
   });
-
   // ---------- ball flight ----------
   const flightTime = () => (s.mode === 'freekick' ? 0.85 : 0.62);
   function path(u, out) {
@@ -124,18 +120,44 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
     out.y += Math.sin(u * Math.PI) * (free ? 0.95 : 0.45);
     return out;
   }
+  // the flight path shown while aiming
+  const DOTS = 22;
+  const preview = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.95, depthTest: false }), DOTS);
+  preview.frustumCulled = false;
+  preview.renderOrder = 5;
+  preview.visible = false;
+  scene.add(preview);
+  const marker = new THREE.Object3D();
+  const setAim = (x, y, bend) => {
+    s.aim.set(clamp(x, -4, 4), clamp(y, 0.18, 3.2), goalZ - 0.4);
+    // on a free kick the chosen curve wins; on "Straight" a curved drag still bends it
+    s.shotBend = (s.mode === 'freekick' && s.bend) || bend;
+  };
+  function aim(x, y, bend = 0) {
+    if (s.state !== 'ready') return;
+    setAim(x, y, bend);
+    for (let i = 0; i < DOTS; i++) {
+      const u = (i + 1) / DOTS;
+      path(u * 0.97, marker.position);
+      marker.scale.setScalar(1.15 - u * 0.35);
+      marker.updateMatrix();
+      preview.setMatrixAt(i, marker.matrix);
+    }
+    preview.instanceMatrix.needsUpdate = true;
+    preview.visible = true;
+  }
   const wallAt = () => (spot.z - (z0 + WALL_Z)) / (spot.z - s.aim.z);
 
-  function shoot(x = (Math.random() - 0.5) * 5.6, y = 0.3 + Math.random() * 1.9) {
+  function shoot(x = (Math.random() - 0.5) * 5.6, y = 0.3 + Math.random() * 1.9, bend = 0) {
+    preview.visible = false;
     if (s.state !== 'ready') return false;
-    s.aim.set(clamp(x, -4, 4), clamp(y, 0.18, 3.2), goalZ - 0.4);
-    s.shotBend = s.mode === 'freekick' ? s.bend : 0;
+    setAim(x, y, bend);
     const onTarget = Math.abs(x) < GOAL.halfWidth - 0.15 && y < GOAL.height - 0.08;
     s.hit = onTarget && Math.hypot(x - ring.position.x, y - ring.position.y) < 0.5;
     s.outcome = onTarget ? 'goal' : 'wide';
     const corner = Math.abs(x) > 2.1 || y > 1.7;
     let saveChance = corner ? 0.12 : 0.45;
-    if (s.mode === 'freekick' && s.shotBend) saveChance *= 0.7;
+    if (Math.abs(s.shotBend) > 0.25) saveChance *= 0.7; // bend is harder to read
     if (s.hit) saveChance = 0.04;
     if (onTarget && Math.random() < saveChance) s.outcome = 'saved';
     if (s.mode === 'freekick') {
@@ -169,7 +191,7 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
     } else {
       s.streak = 0;
       onFlash({ saved: 'SAVED!', wide: 'WIDE!', blocked: 'BLOCKED!' }[s.outcome], '#ff7a8c');
-      onCommentary({ saved: 'Big save. Go again!', wide: 'Just wide. Go again!', blocked: 'Into the wall! Try bending it, or aim higher.' }[s.outcome]);
+      onCommentary({ saved: 'Big save. Go again!', wide: 'Just wide. Go again!', blocked: 'Into the wall! Try another curve, or aim higher.' }[s.outcome]);
     }
     station.setScore(s.goals, s.taken);
     emit('score', s);
@@ -200,6 +222,8 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
     spot,
     goalZ,
     shoot,
+    aim,
+    cancelAim: () => { preview.visible = false; },
     setMode,
     // how far his standing place has moved from the penalty position
     standOffset: (out) => out.set(spot.x, 0, spot.z - (z0 + PEN_SPOT)),
@@ -242,9 +266,11 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
         s.state = 'flying'; s.time = 0; audio.kick();
       } else if (s.state === 'flying') {
         if (s.outcome === 'blocked' && s.time / flightTime() >= wallAt()) { audio.kick(); resolve(); } else if (s.time > flightTime()) resolve();
-      } else if (s.state === 'result' && s.time > (s.outcome === 'goal' ? 2.6 : 1.8)) next();
+      } else if (s.state === 'result' && s.time > (s.outcome === 'goal' ? 3.2 : 1.7)) next();
 
-      wall.visible = awake && s.mode === 'freekick';
+      // the wall steps aside for the celebration shot
+      const toasting = s.state === 'result' && s.outcome === 'goal' && s.time > 0.5;
+      wall.visible = awake && s.mode === 'freekick' && !toasting;
       const jumping = s.state === 'flying' ? Math.sin(Math.min(1, s.time / flightTime()) * Math.PI) * 0.3 : 0;
       wall.position.y = damp(wall.position.y, jumping, 14, dt);
       ring.visible = awake && s.state !== 'result';

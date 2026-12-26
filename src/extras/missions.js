@@ -1,93 +1,88 @@
-// Fan missions: small goals that unlock as a visitor explores the match.
+// The fan zone tray: kick-off time, crowd wave, photo mode and small missions
+// that unlock as a visitor explores.
 import { animate } from 'motion';
 import { on, emit, store } from './hub.js';
 
+// id, what to do, which chapter it happens in
 const MISSIONS = [
-  ['kickoff', 'Kick off', 'Dribble out of the centre circle'],
-  ['keepie', 'Silky feet', '5 keepie-uppies in a row'],
-  ['scout', 'Talent scout', 'Open a player’s scouting report'],
-  ['verify', 'Fact checker', 'Inspect a certificate'],
-  ['wave', 'Crowd starter', 'Set off a Mexican wave'],
-  ['goal', 'Ice cold', 'Score from the spot'],
-  ['topbins', 'Top bins', 'Hit a glowing target'],
-  ['freekick', 'Bend it', 'Score a free kick'],
-  ['hattrick', 'Hat-trick', 'Score three goals'],
-  ['fulltime', 'Full 90', 'Reach the final whistle'],
-  ['signed', 'Sealed it', 'Sign the transfer offer'],
+  ['kickoff', 'Dribble out of the centre circle', 'school'],
+  ['keepie', 'Juggle the ball five times', 'kickoff'],
+  ['scout', 'Read a scouting report', 'squad'],
+  ['verify', 'Check a certificate', 'certifications'],
+  ['wave', 'Start a Mexican wave', 'kickoff'],
+  ['goal', 'Score a penalty', 'contact'],
+  ['topbins', 'Hit a glowing target', 'contact'],
+  ['freekick', 'Bend in a free kick', 'contact'],
+  ['hattrick', 'Score three goals', 'contact'],
+  ['fulltime', 'Reach the final whistle', 'contact'],
+  ['signed', 'Sign the transfer offer', 'contact'],
 ];
-
-// which chapter each mission is played in
-const WHERE = { kickoff: 'school', keepie: 'kickoff', scout: 'squad', verify: 'certifications', wave: 'kickoff', goal: 'contact', topbins: 'contact', freekick: 'contact', hattrick: 'contact', fulltime: 'contact', signed: 'contact' };
+const TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>';
 
 export function setupMissions(reducedMotion) {
+  const $ = (s) => document.querySelector(s);
   // saved progress may hold missions that no longer exist
   const done = new Set(store.get('missions', []).filter((id) => MISSIONS.some((m) => m[0] === id)));
-  const button = document.querySelector('#missions-button');
-  const panel = document.querySelector('#missions');
-  const list = panel.querySelector('ul');
-  const toast = document.querySelector('#toast');
+  const button = $('#zone-button'), tray = $('#zone'), list = $('#missions'), toast = $('#toast');
+  toast.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><div><span></span><strong></strong></div>';
   let queue = Promise.resolve();
 
   function render() {
     button.querySelector('b').textContent = `${done.size}/${MISSIONS.length}`;
-    list.replaceChildren(...MISSIONS.map(([id, title, hint]) => {
+    // unfinished ones first: they are the reason to look
+    const order = [...MISSIONS].sort((a, b) => done.has(a[0]) - done.has(b[0]));
+    list.replaceChildren(...order.map(([id, title, chapter]) => {
       const li = document.createElement('li');
       li.className = done.has(id) ? 'done' : '';
-      li.innerHTML = `<button type="button"><i></i><div><strong></strong><span></span></div></button>`;
+      li.innerHTML = `<button type="button"><i>${done.has(id) ? TICK : ''}</i><span></span></button>`;
+      li.querySelector('span').textContent = title;
       li.querySelector('button').onclick = () => {
         toggle(false);
-        document.getElementById(WHERE[id]).scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
+        document.getElementById(chapter).scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
       };
-      li.querySelector('i').textContent = done.has(id) ? '★' : '☆';
-      li.querySelector('strong').textContent = title;
-      li.querySelector('span').textContent = hint;
       return li;
     }));
-    panel.querySelector('progress').value = done.size / MISSIONS.length;
   }
 
   function announce(kicker, title) {
     queue = queue.then(async () => {
       toast.querySelector('span').textContent = kicker;
       toast.querySelector('strong').textContent = title;
-      if (reducedMotion) {
-        toast.style.opacity = 1;
-        await new Promise((r) => setTimeout(r, 2200));
-        toast.style.opacity = 0;
-      } else {
-        await animate(toast, { opacity: [0, 1], x: [60, 0] }, { type: 'spring', bounce: 0.35, duration: 0.5 });
-        await new Promise((r) => setTimeout(r, 1800));
-        await animate(toast, { opacity: 0, x: 60 }, { duration: 0.25 });
-      }
+      const quick = { duration: reducedMotion ? 0 : 0.3 };
+      await animate(toast, { opacity: [0, 1], y: [16, 0] }, quick);
+      await new Promise((r) => setTimeout(r, 2000));
+      await animate(toast, { opacity: 0, y: 8 }, quick);
     });
   }
 
   function unlock(id) {
-    if (done.has(id)) return;
     const mission = MISSIONS.find((m) => m[0] === id);
-    if (!mission) return;
+    if (!mission || done.has(id)) return;
     done.add(id);
     store.set('missions', [...done]);
     render();
-    announce('Mission complete', mission[1]);
+    // leaving the centre circle is a mission, but not worth interrupting anyone for
+    if (id !== 'kickoff') announce('Mission complete', mission[1]);
     if (done.size === MISSIONS.length) {
-      announce('Every mission done', 'Club legend!');
+      announce('Every mission done', 'Your player card now says Club Legend');
       emit('legend');
     }
   }
 
-  const toggle = (open) => {
-    panel.hidden = !open;
+  function toggle(open) {
+    if (open === !tray.hidden) return;
+    tray.hidden = !open;
     button.setAttribute('aria-expanded', open);
-    if (open && !reducedMotion) animate(panel, { opacity: [0, 1], y: [12, 0] }, { duration: 0.25 });
-  };
-  button.onclick = () => toggle(panel.hidden);
-  addEventListener('pointerdown', (e) => { if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) toggle(false); });
+    if (open && !reducedMotion) animate(tray, { opacity: [0, 1], y: [14, 0], scale: [0.98, 1] }, { duration: 0.22 });
+  }
+  button.onclick = () => toggle(tray.hidden);
+  addEventListener('pointerdown', (e) => { if (!tray.contains(e.target) && !button.contains(e.target)) toggle(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+  // the tray gets out of the way of whatever it started
+  for (const id of ['#wave', '#photo', '#help-button']) $(id).addEventListener('click', () => toggle(false));
 
-  // the how-to card shares the dock
-  const help = document.querySelector('#help');
-  document.querySelector('#help-button').onclick = () => help.showModal();
+  const help = $('#help');
+  $('#help-button').onclick = () => help.showModal();
   help.querySelector('.close').onclick = () => help.close();
   help.onclick = (e) => { if (e.target === help) help.close(); };
 
@@ -101,8 +96,7 @@ export function setupMissions(reducedMotion) {
   on('wave', () => unlock('wave'));
   on('signed', () => unlock('signed'));
   on('goal', ({ mode, target, goals }) => {
-    if (mode !== 'freekick') unlock('goal');
-    if (mode === 'freekick') unlock('freekick');
+    unlock(mode === 'freekick' ? 'freekick' : 'goal');
     if (target) unlock('topbins');
     if (goals >= 3) unlock('hattrick');
   });

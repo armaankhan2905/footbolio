@@ -28,16 +28,6 @@ function board(width, height, draw, res = 110) {
 // ---------- 0 · kick-off ----------
 function kickoff(scene) {
   const g = group(0, scene);
-  const name = textPlane(12, 3, (c, w, h) => {
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.strokeStyle = 'rgba(150,180,255,.55)'; c.lineWidth = 4;
-    c.font = `${h * 0.74}px ${DISPLAY}`;
-    c.fillStyle = 'rgba(77,125,255,.16)';
-    fitText(c, 'ARMAAN', w / 2, h / 2 + 10, w * 0.95, h * 0.74);
-    c.strokeText('ARMAAN', w / 2, h / 2 + 10);
-  }, { res: 64 });
-  name.position.set(0.4, 3.9, -9);
-  g.add(name);
   const spot = glow(0x7fa2ff, 6, 0.22);
   spot.position.set(0, 1.2, -0.8);
   g.add(spot);
@@ -84,9 +74,9 @@ function school(scene) {
     star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
   }
   const starGeo = new THREE.ExtrudeGeometry(star, { depth: 0.05, bevelEnabled: false });
-  const gold = new THREE.MeshPhongMaterial({ color: 0xffc93c, emissive: 0x6a4700, shininess: 80 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.9, roughness: 0.3, envMapIntensity: 1, emissive: 0x5a3c00 });
   const stars = Array.from({ length: 9 }, (_, i) => {
-    const m = mesh(starGeo, gold, g, Math.cos(i * 0.7) * 3.2, 3.6 + Math.sin(i * 1.9) * 0.6, -2.4 + Math.sin(i) * 0.6);
+    const m = mesh(starGeo, gold, g, Math.cos(i * 0.7) * 3.2, 3.6 + Math.sin(i * 1.9) * 0.6, -3.6 + Math.sin(i) * 0.5);
     m.scale.setScalar(0.7 + (i % 3) * 0.25);
     return m;
   });
@@ -248,7 +238,7 @@ function squadStation(scene) {
 // ---------- 4 · trophies ----------
 function cup(metal) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshPhongMaterial({ color: metal, emissive: metal, emissiveIntensity: 0.18, shininess: 110, specular: 0xffffff, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ color: metal, metalness: 1, roughness: 0.22, envMapIntensity: 1.05, emissive: metal, emissiveIntensity: 0.1, side: THREE.DoubleSide });
   const pts = [[0.001, 0], [0.26, 0], [0.25, 0.07], [0.08, 0.13], [0.055, 0.34], [0.09, 0.4], [0.22, 0.47], [0.32, 0.66], [0.35, 0.92], [0.33, 0.92], [0.3, 0.68], [0.001, 0.52]]
     .map(([x, y]) => new THREE.Vector2(x, y));
   mesh(new THREE.LatheGeometry(pts, 28), mat, g);
@@ -320,17 +310,32 @@ function certStation(scene) {
   const g = group(5, scene);
   const wall = new THREE.Group();
   g.add(wall);
-  const spots = [[-3.15, 4.2], [-1.05, 4.2], [1.05, 4.2], [3.15, 4.2], [-2.1, 2.68], [0, 2.68], [2.1, 2.68]];
+  const spots = [[-3.3, 4.25], [-1.1, 4.25], [1.1, 4.25], [3.3, 4.25], [-2.2, 2.55], [0, 2.55], [2.2, 2.55]];
+  // a gallery wall, with a picture light pooled over every frame
+  const W = 9.3, H = 3.75, Y = 3.42;
+  const panel = mesh(new THREE.PlaneGeometry(W, H), basic(0xffffff, { map: canvasTexture(1240, 500, (c, w, h) => {
+    c.fillStyle = '#111b45'; c.fillRect(0, 0, w, h);
+    for (const [x, y] of spots) {
+      const px = (x / W + 0.5) * w, py = (0.5 - (y + 0.55 - Y) / H) * h;
+      const pool = c.createRadialGradient(px, py, 0, px, py, 190);
+      pool.addColorStop(0, 'rgba(255,214,130,.62)'); pool.addColorStop(1, 'rgba(255,201,60,0)');
+      c.fillStyle = pool; c.fillRect(0, 0, w, h);
+    }
+  }) }), wall, 0, Y, -2.72);
+  panel.userData.still = true;
+  const steel = lambert(0x222c52), trim = lambert(0xffc93c, { emissive: 0x5a3c00 });
+  mesh(new THREE.BoxGeometry(W + 0.24, H + 0.24, 0.2), steel, wall, 0, Y, -2.84);
+  mesh(new THREE.BoxGeometry(W + 0.24, 0.07, 0.3), trim, wall, 0, Y + H / 2 + 0.14, -2.84);
+  for (const x of [-3.9, 3.9]) mesh(new THREE.BoxGeometry(0.2, 1.6, 0.2), steel, wall, x, 0.8, -2.84);
   const frames = certificates.map((c, i) => {
     const [x, y] = spots[i];
     const frame = new THREE.Group();
-    frame.position.set(x, y, -2.6 + Math.abs(x) * 0.12);
-    frame.rotation.y = -x * 0.06;
+    frame.position.set(x, y, -2.58);
     wall.add(frame);
     mesh(new THREE.BoxGeometry(2.0, 1.45, 0.08), lambert(0x2a3561), frame, 0, 0, -0.05);
     const face = mesh(new THREE.PlaneGeometry(1.9, 1.35), basic(0xffffff, { map: paper(c) }), frame);
     face.userData.certificate = i;
-    return { frame, face, y, scale: 1 };
+    return { frame, face, scale: 1 };
   });
   let hover = -1;
   return {
@@ -343,7 +348,6 @@ function certStation(scene) {
       frames.forEach((f, i) => {
         f.scale = damp(f.scale, hover === i ? 1.12 : 1, 10, dt);
         f.frame.scale.setScalar(f.scale);
-        f.frame.position.y = f.y + Math.sin(t * 1.3 + i) * 0.035;
       });
     },
   };
@@ -354,25 +358,22 @@ function training(scene) {
   const g = group(6, scene);
   const cone = new THREE.ConeGeometry(0.16, 0.36, 12);
   const orange = lambert(0xff7a2f, { emissive: 0x4a1c00 });
-  for (let i = 0; i < 7; i++) {
-    mesh(cone, orange, g, -3.6 + i * 1.2, 0.18, 2 + (i % 2) * 0.5);
-  }
-  const rings = skills.map((s, row) => {
-    const ring = new THREE.Group();
-    ring.position.y = 0.55 + row * 0.82;
-    g.add(ring);
-    s.items.forEach((label, i) => {
-      const chip = textPlane(1.15, 0.36, (c, w, h) => {
-        c.fillStyle = 'rgba(8,12,30,.9)'; roundRect(c, 3, 3, w - 6, h - 6, h / 2); c.fill();
-        c.lineWidth = 5; c.strokeStyle = s.color; c.stroke();
-        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff';
-        fitText(c, label, w / 2, h / 2 + 2, w * 0.84, h * 0.46, BODY, 700);
-      }, { res: 150 });
-      chip.userData.angle = (i / s.items.length) * Math.PI * 2 + row * 0.6;
-      ring.add(chip);
-    });
-    return { ring, speed: (row % 2 ? -1 : 1) * (0.16 + row * 0.02), radius: 3.0 - row * 0.12 };
-  });
+  for (let i = 0; i < 5; i++) mesh(cone, orange, g, -2.4 + i * 1.2, 0.18, 1.7 + (i % 2) * 0.5);
+  // skills stand in two neat wings, one column per group
+  const columns = [-2.95, -1.55, 1.55, 2.95];
+  const chips = skills.flatMap((s, col) => s.items.map((label, row) => {
+    const chip = textPlane(1.28, 0.38, (c, w, h) => {
+      c.fillStyle = '#0c1431'; roundRect(c, 0, 0, w, h, 14); c.fill();
+      c.fillStyle = s.color; roundRect(c, 0, 0, 10, h, 5); c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff';
+      fitText(c, label, w / 2 + 4, h / 2 + 2, w * 0.84, h * 0.46, BODY, 700);
+    }, { res: 170 });
+    chip.position.set(columns[col], 2.95 - row * 0.52, -1.2 + Math.abs(columns[col]) * 0.22);
+    chip.rotation.y = -columns[col] * 0.09;
+    chip.userData = { x: columns[col], y: chip.position.y, wait: col * 0.09 + row * 0.07, seen: 0 };
+    g.add(chip);
+    return chip;
+  }));
   const leet = board(3.2, 1.35, (c, w, h) => {
     c.fillStyle = '#0b1126'; c.fillRect(0, 0, w, h);
     c.textAlign = 'center';
@@ -384,15 +385,18 @@ function training(scene) {
   return {
     group: g,
     update(dt, t, p, near, camera) {
-      for (const r of rings) {
-        r.ring.visible = near > 0.65;
-        for (const chip of r.ring.children) {
-          const a = chip.userData.angle + t * r.speed;
-          chip.position.set(Math.sin(a) * r.radius, Math.sin(t * 1.5 + a) * 0.06, Math.cos(a) * r.radius * 0.6);
-          chip.quaternion.copy(camera.quaternion);
-          const covering = Math.cos(a) > 0 ? THREE.MathUtils.smoothstep(Math.abs(chip.position.x), 0.55, 1.5) : 1;
-          chip.material.opacity = (0.45 + 0.55 * ((Math.cos(a) + 1) / 2)) * (0.08 + 0.92 * covering);
-        }
+      // on a phone the wings tuck in and shrink so nothing is cut off
+      const tight = camera.aspect < 0.7, size = tight ? 0.66 : 1;
+      for (const chip of chips) {
+        const u = chip.userData;
+        chip.position.x = tight ? Math.sign(u.x) * (Math.abs(u.x) > 2 ? 1.78 : 0.88) : u.x;
+        // they pop up one after another as he arrives
+        u.seen = near > 0.7 ? u.seen + dt : 0;
+        const k = THREE.MathUtils.clamp((u.seen - u.wait) / 0.35, 0, 1), pop = 1 - (1 - k) ** 3;
+        chip.visible = k > 0;
+        chip.scale.setScalar((0.6 + pop * 0.4) * size);
+        chip.material.opacity = pop;
+        chip.position.y = u.y - (1 - pop) * 0.3 + Math.sin(t * 1.2 + u.wait * 12) * 0.015;
       }
     },
   };
@@ -434,7 +438,7 @@ function goalStation(scene) {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color;
     fitText(c, text, w / 2, h / 2, w * 0.95, h * 0.7);
   };
-  const sign = textPlane(7, 1.15, write('YOUR TURN — SCORE PAST THE KEEPER', '#ffffff'), { res: 90 });
+  const sign = textPlane(7, 1.15, write('BEAT THE KEEPER', '#ffffff'), { res: 90 });
   sign.position.set(0, hh + 0.9, z);
   g.add(sign);
   return {

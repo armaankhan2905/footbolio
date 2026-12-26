@@ -4,7 +4,6 @@ import './style.css';
 import { animate, inView, stagger } from 'motion';
 import { emit, store } from './extras/hub.js';
 import { setupMissions } from './extras/missions.js';
-import { setupBroadcast } from './extras/broadcast.js';
 import { setupScouting } from './extras/scouting.js';
 import { setupProgramme } from './extras/programme.js';
 import { profile, semesters, squad, hackathons, certificates, skills } from './data.js';
@@ -15,24 +14,39 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-const link = (href, text, className = 'btn') => el('a', { href, textContent: text, className, target: '_blank', rel: 'noopener' });
+const icon = (name) => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('ic');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = `<use href="#i-${name}"/>`;
+  return svg;
+};
+const link = (href, text, className = 'btn') => {
+  const a = el('a', { href, className, target: '_blank', rel: 'noopener' }, text);
+  if (className.includes('btn')) a.append(icon('out'));
+  return a;
+};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- content from data.js ----------
 $('#resume').href = profile.resume;
 $('#links').append(
-  link(profile.linkedin, 'LinkedIn ↗'), link(profile.github, 'GitHub ↗'),
-  link(profile.leetcode, 'LeetCode ↗'), link(profile.resume, 'Résumé ↗'),
+  link(profile.linkedin, 'LinkedIn'), link(profile.github, 'GitHub'),
+  link(profile.leetcode, 'LeetCode'), link(profile.resume, 'Résumé'),
 );
 $('#semesters').append(...semesters.map((s) => el('details', {},
   el('summary', {}, el('span', { textContent: `Semester ${s.sem}${s.note ? ` · ${s.note}` : ''}` }), el('em', { textContent: s.sgpa.toFixed(2) })),
   el('ul', {}, ...s.subjects.map(([name, grade]) => el('li', {}, el('span', { textContent: name }), el('b', { textContent: grade })))),
 )));
-$('#hackathons').append(...hackathons.map((h) => el('li', { textContent: h })));
+$('#hackathons').append(...hackathons.map((h) => {
+  const [name, place] = h.split(' — ');
+  return el('li', {}, el('span', { textContent: name }), place ? el('b', { textContent: place }) : '');
+}));
 $('#certificates').append(...certificates.map((c) => {
   const item = el('li', {},
     el('div', {}, el('b', { textContent: c.title }), el('span', { textContent: `${c.by} · ${c.date}` })),
-    c.url ? link(c.url, 'Verify ↗', 'verify') : '');
+    c.url ? link(c.url, 'Verify', 'verify') : '');
   item.style.setProperty('--c', c.color);
   return item;
 }));
@@ -42,19 +56,13 @@ $('#skills').append(...skills.map((s) => {
   return row;
 }));
 
-// ---------- missions and banners (listen before the match starts) ----------
+// ---------- fan zone (listens before the match starts) ----------
 setupMissions(reducedMotion);
-setupBroadcast(reducedMotion);
 $('#certificates').addEventListener('click', (e) => { if (e.target.closest('a')) emit('certificate'); });
-addEventListener('scroll', () => {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  $('#progress i').style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
-}, { passive: true });
-
 // ---------- scouting report ----------
 const dossier = $('#dossier');
 let openIndex = 0;
-function openProject(i) {
+function openProject(i, from = 0) {
   openIndex = (i + squad.length) % squad.length;
   const p = squad[openIndex];
   emit('project', openIndex);
@@ -65,7 +73,10 @@ function openProject(i) {
   $('#d-tag').textContent = p.tag;
   $('#d-text').textContent = p.text;
   $('#d-tech').replaceChildren(...p.tech.map((t) => el('li', { textContent: t })));
-  $('#d-links').replaceChildren(...[p.live && link(p.live, 'Live demo ↗', 'btn primary'), link(p.repo, 'Code on GitHub ↗')].filter(Boolean));
+  $('#d-links').replaceChildren(...[p.live && link(p.live, 'Live demo', 'btn primary'), link(p.repo, 'Code on GitHub')].filter(Boolean));
+  if (from && !reducedMotion) {
+    animate([...dossier.children].filter((n) => !n.matches('.close, .pager')), { opacity: [0, 1], x: [from * 28, 0] }, { duration: 0.28, delay: stagger(0.02) });
+  }
   if (!dossier.open) {
     dossier.showModal();
     if (!reducedMotion) animate(dossier, { opacity: [0, 1], y: [40, 0], scale: [0.95, 1] }, { type: 'spring', bounce: 0.25, duration: 0.5 });
@@ -73,8 +84,12 @@ function openProject(i) {
 }
 dossier.querySelector('.close').onclick = () => dossier.close();
 dossier.onclick = (e) => { if (e.target === dossier) dossier.close(); };
-$('#d-prev').onclick = () => openProject(openIndex - 1);
-$('#d-next').onclick = () => openProject(openIndex + 1);
+$('#d-prev').onclick = () => openProject(openIndex - 1, -1);
+$('#d-next').onclick = () => openProject(openIndex + 1, 1);
+dossier.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') openProject(openIndex + 1, 1);
+  if (e.key === 'ArrowLeft') openProject(openIndex - 1, -1);
+});
 
 let hoverCard = () => {};
 $('#roster').append(...squad.map((p, i) => {
@@ -100,9 +115,10 @@ const timeline = chapters.map((c) => {
 
 if (!reducedMotion) {
   for (const panel of document.querySelectorAll('.panel')) {
-    inView(panel, () => {
-      animate([...panel.children], { opacity: [0, 1], y: [22, 0] }, { delay: stagger(0.06), duration: 0.45 });
-    }, { amount: 0.25 });
+    const stop = inView(panel, () => {
+      animate([...panel.children], { opacity: [0, 1], y: [18, 0] }, { delay: stagger(0.045), duration: 0.4 });
+      stop();
+    }, { amount: 0.3 });
   }
 }
 
@@ -190,26 +206,29 @@ async function boot() {
   openGates();
 }
 
-// Browsers only allow sound after a click, so the visitor walks in through a
-// button. Anyone who has muted the site before goes straight through.
+// Browsers only allow sound after a click, so the visitor hands in a ticket.
+// Anyone who has muted the site before walks straight through.
 function openGates() {
-  const loader = $('#loader');
+  const loader = $('#loader'), stub = $('#enter');
   if (document.body.classList.contains('facts') || !store.get('sound', true)) {
     loader.classList.add('done');
     emit('enter');
     return;
   }
-  loader.classList.add('ready');
-  loader.querySelector('p').textContent = 'The stadium is ready';
+  stub.disabled = false;
+  stub.querySelector('span').textContent = 'Enter';
+  $('#enter-quiet').hidden = false;
   document.documentElement.style.overflow = 'hidden';
   const enter = (quiet) => {
     if (quiet) $('#sound').click();
     document.documentElement.style.overflow = '';
     loader.classList.add('done');
+    loader.inert = true;
     emit('enter');
   };
-  $('#enter').onclick = () => enter(false);
+  stub.onclick = () => enter(false);
   $('#enter-quiet').onclick = () => enter(true);
-  $('#enter').focus();
+  stub.focus({ focusVisible: false });
 }
+$('#ticket-date').textContent = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 boot();

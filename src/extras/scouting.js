@@ -48,12 +48,13 @@ export function setupScouting({ openProject, reducedMotion }) {
     const skill = all[i];
     const hits = usedBy(skill);
     if (!hits.length) return;
-    const b = el('button', { type: 'button', textContent: `${skill} · ${hits.length}` });
+    const b = el('button', { type: 'button', textContent: skill });
+    b.append(el('b', { textContent: hits.length }));
     b.onclick = () => {
       document.querySelectorAll('#skills button').forEach((o) => o.setAttribute('aria-pressed', o === b));
-      const title = el('strong', { textContent: `${skill} is in ${hits.length} player${hits.length > 1 ? 's’' : '’s'} boots:` });
+      const title = el('strong', { textContent: `Projects using ${skill}` });
       result.replaceChildren(title, ...hits.map(({ p, i: index }) => {
-        const go = el('button', { type: 'button', textContent: `${p.no} ${p.name}` });
+        const go = el('button', { type: 'button', textContent: p.name });
         go.style.setProperty('--c', p.color);
         go.onclick = () => openProject(index);
         return go;

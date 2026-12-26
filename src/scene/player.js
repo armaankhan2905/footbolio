@@ -9,14 +9,23 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const tube = (points, radius, closed = false, seg = 24) =>
   new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, closed, 'catmullrom', 0.2), seg, radius, 6, closed);
 
-function limb(rTop, rBottom, length, mat, parent) {
-  const g = new THREE.Group();
-  parent.add(g);
-  mesh(new THREE.CylinderGeometry(rTop, rBottom, length, 12), mat, g, 0, -length / 2, 0);
-  mesh(new THREE.SphereGeometry(rTop, 12, 8), mat, g);
-  mesh(new THREE.SphereGeometry(rBottom, 12, 8), mat, g, 0, -length, 0);
-  return g;
+// A turned shape hanging down from its joint. profile: [radius, distance down].
+// bulge pushes the middle backwards, the way a calf muscle sits behind the shin.
+function turned(profile, bulge = 0, seg = 18) {
+  const curve = new THREE.SplineCurve(profile.map(([r, y]) => new THREE.Vector2(r, -y)));
+  const points = curve.getPoints(profile.length * 4).map((p) => new THREE.Vector2(Math.max(0.0005, p.x), p.y)).reverse();
+  const geo = new THREE.LatheGeometry(points, seg);
+  if (bulge) {
+    const pos = geo.attributes.position, last = profile.at(-1)[1];
+    for (let i = 0; i < pos.count; i++) {
+      pos.setZ(i, pos.getZ(i) - bulge * Math.sin(Math.min(1, Math.max(0, -pos.getY(i) / last)) ** 0.7 * Math.PI));
+    }
+    geo.computeVertexNormals();
+  }
+  return geo;
 }
+
+const joint = (parent) => { const g = new THREE.Group(); parent.add(g); return g; };
 
 const BLUE = '#0a4da2', GARNET = '#a8123e', GOLD = '#ffcb2f';
 
@@ -46,14 +55,14 @@ function shirtTexture({ stripes, ink, back }) {
   });
 }
 
-const cloth = (texture) => new THREE.MeshLambertMaterial({ map: texture, emissive: 0x3c3c3c, emissiveMap: texture });
+const cloth = (texture) => new THREE.MeshLambertMaterial({ map: texture, emissive: 0x262626, emissiveMap: texture });
 
 export function createPlayer(options = {}) {
   const look = {
     skin: 0xe4b08a, stripes: [BLUE, GARNET], ink: GOLD, sleeves: [BLUE, GARNET], shorts: 0x0c3d86,
     socks: 0x0a4da2, band: 0xa8123e, shoe: 0xf4f4f7, fullHair: true, beard: true, back: ['ARMAAN', '10'], ...options,
   };
-  const skin = lambert(look.skin, { emissive: new THREE.Color(look.skin).multiply(new THREE.Color(0x706660)) });
+  const skin = lambert(look.skin, { emissive: new THREE.Color(look.skin).multiply(new THREE.Color(0x625850)) });
   const solid = (color) => lambert(color, { emissive: new THREE.Color(color).multiplyScalar(0.12) });
   const shorts = solid(look.shorts), socks = solid(look.socks), band = solid(look.band), gold = solid(look.ink);
   const collar = solid(look.shorts);
@@ -72,43 +81,51 @@ export function createPlayer(options = {}) {
   pelvis.scale.z = 0.72;
 
   const legs = [1, -1].map((s) => {
-    const hip = limb(0.09, 0.068, 0.44, skin, hips);
+    const hip = joint(hips);
     hip.position.set(s * 0.093, -0.05, 0);
+    mesh(turned([[0.09, 0.02], [0.092, 0.12], [0.083, 0.26], [0.0705, 0.38], [0.0675, 0.435], [0.057, 0.462], [0.036, 0.482], [0.002, 0.49]], -0.008), skin, hip);
     // loose shorts with a side stripe, stopping just above the knee
-    mesh(new THREE.CylinderGeometry(0.104, 0.092, 0.31, 18), shorts, hip, 0, -0.15, 0);
+    mesh(turned([[0.1, 0], [0.107, 0.1], [0.112, 0.22], [0.117, 0.31], [0.113, 0.316], [0.098, 0.3]], 0, 22), shorts, hip);
     mesh(new THREE.SphereGeometry(0.102, 16, 10), shorts, hip);
-    mesh(new THREE.BoxGeometry(0.012, 0.3, 0.035), band, hip, s * 0.096, -0.15, 0);
+    mesh(new THREE.BoxGeometry(0.01, 0.3, 0.035), band, hip, s * 0.107, -0.158, 0).rotation.z = s * 0.045;
     if (s > 0) {
       const n = textPlane(0.07, 0.07, (g, w, h) => {
         g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = `${h * 0.8}px ${DISPLAY}`; g.fillText(look.back[1], w / 2, h / 2);
       }, { res: 600 });
-      n.position.set(0.012, -0.23, 0.101);
+      n.position.set(0.012, -0.235, 0.1165);
+      n.rotation.x = -0.05;
       hip.add(n);
     }
-    const knee = limb(0.066, 0.052, 0.43, skin, hip);
+    const knee = joint(hip);
     knee.position.y = -0.44;
+    mesh(turned([[0.002, -0.06], [0.045, -0.045], [0.0645, 0], [0.0655, 0.03], [0.064, 0.07], [0.066, 0.12]]), skin, knee);
     // long socks up to the knee
-    mesh(new THREE.CylinderGeometry(0.073, 0.057, 0.36, 18), socks, knee, 0, -0.25, 0);
-    mesh(new THREE.CylinderGeometry(0.0755, 0.074, 0.035, 18), band, knee, 0, -0.09, 0);
-    mesh(new THREE.CylinderGeometry(0.0745, 0.073, 0.014, 18), gold, knee, 0, -0.118, 0);
+    mesh(turned([[0.068, 0.075], [0.077, 0.14], [0.078, 0.2], [0.066, 0.3], [0.053, 0.38], [0.054, 0.43]], 0.013, 22), socks, knee);
+    mesh(new THREE.CylinderGeometry(0.0735, 0.0765, 0.035, 22), band, knee, 0, -0.09, -0.003);
+    mesh(new THREE.CylinderGeometry(0.0775, 0.079, 0.012, 22), gold, knee, 0, -0.118, -0.006);
     const foot = new THREE.Group();
     foot.position.y = -0.43;
     knee.add(foot);
     const top = mesh(new THREE.CapsuleGeometry(0.066, 0.13, 4, 12), shoe, foot, 0, -0.025, 0.055);
     top.rotation.x = Math.PI / 2;
     top.scale.set(1.05, 1, 0.82);
-    mesh(new THREE.BoxGeometry(0.135, 0.03, 0.265), gold, foot, 0, -0.072, 0.055);
+    // a thin gold sole that follows the boot, a heel tab and studs
+    const sole = mesh(new THREE.CapsuleGeometry(0.067, 0.136, 4, 14), gold, foot, 0, -0.066, 0.056);
+    sole.rotation.x = Math.PI / 2;
+    sole.scale.set(1.05, 1, 0.24);
+    mesh(new THREE.BoxGeometry(0.03, 0.05, 0.012), gold, foot, 0, -0.005, -0.074);
+    for (const [x, z] of [[-0.035, 0.13], [0.035, 0.13], [-0.03, -0.02], [0.03, -0.02]]) mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.02, 6), gold, foot, x, -0.086, z);
     return { hip, knee, foot };
   });
 
   const torso = new THREE.Group();
   hips.add(torso);
-  const profile = [[0.001, 0], [0.176, 0], [0.178, 0.05], [0.17, 0.17], [0.208, 0.33], [0.243, 0.45], [0.232, 0.53], [0.162, 0.6], [0.085, 0.63], [0.001, 0.63]]
+  const profile = [[0.15, -0.055], [0.189, -0.062], [0.187, -0.02], [0.18, 0.05], [0.172, 0.17], [0.208, 0.33], [0.243, 0.45], [0.232, 0.53], [0.162, 0.6], [0.085, 0.63], [0.001, 0.63]]
     .map(([x, y]) => new THREE.Vector2(x, y));
   const shell = new THREE.LatheGeometry(profile, 48);
   for (let i = 0; i < shell.attributes.position.count; i++) {
-    shell.attributes.uv.setY(i, shell.attributes.position.getY(i) / 0.63);
+    shell.attributes.uv.setY(i, Math.max(0, shell.attributes.position.getY(i)) / 0.63);
   }
   const chest = mesh(shell, cloth(shirtTexture(look)), torso);
   chest.scale.z = 0.68;
@@ -127,13 +144,15 @@ export function createPlayer(options = {}) {
 
   const arms = [1, -1].map((s, i) => {
     const sleeve = solid(look.sleeves[i]);
-    const shoulder = limb(0.066, 0.05, 0.3, skin, torso);
-    shoulder.position.set(s * 0.252, 0.51, 0);
+    const shoulder = joint(torso);
+    mesh(turned([[0.062, 0], [0.066, 0.08], [0.062, 0.18], [0.05, 0.27], [0.047, 0.3], [0.04, 0.335], [0.002, 0.35]]), skin, shoulder);
+    shoulder.position.set(s * 0.243, 0.505, 0);
     // short sleeve with a cuff
-    mesh(new THREE.SphereGeometry(0.084, 16, 12), sleeve, shoulder);
-    mesh(new THREE.CylinderGeometry(0.084, 0.064, 0.2, 18), sleeve, shoulder, 0, -0.1, 0);
-    mesh(new THREE.CylinderGeometry(0.0665, 0.065, 0.022, 18), collar, shoulder, 0, -0.2, 0);
-    const elbow = limb(0.05, 0.033, 0.28, skin, shoulder);
+    mesh(new THREE.SphereGeometry(0.079, 18, 14), sleeve, shoulder);
+    mesh(turned([[0.079, 0], [0.079, 0.08], [0.077, 0.15], [0.078, 0.2]], 0, 20), sleeve, shoulder);
+    mesh(new THREE.CylinderGeometry(0.0785, 0.0785, 0.02, 20), collar, shoulder, 0, -0.2, 0);
+    const elbow = joint(shoulder);
+    mesh(turned([[0.002, -0.05], [0.036, -0.036], [0.047, 0], [0.053, 0.06], [0.048, 0.14], [0.034, 0.24], [0.031, 0.3]]), skin, elbow);
     elbow.position.y = -0.3;
     const hand = new THREE.Group();
     hand.position.y = -0.33;
@@ -149,14 +168,14 @@ export function createPlayer(options = {}) {
 
   // captain's armband (the Head Boy chapter hands it over)
   const armband = new THREE.Group();
-  armband.position.y = -0.17;
+  armband.position.y = -0.135;
   arms[0].shoulder.add(armband);
-  mesh(new THREE.CylinderGeometry(0.074, 0.071, 0.075, 20, 1, true), lambert(0xffc93c, { emissive: 0x7a5200, side: THREE.DoubleSide }), armband);
+  mesh(new THREE.CylinderGeometry(0.0815, 0.0815, 0.07, 22, 1, true), lambert(0xffc93c, { emissive: 0x7a5200, side: THREE.DoubleSide }), armband);
   const cMark = textPlane(0.065, 0.065, (g, w, h) => {
     g.fillStyle = '#141414'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `${h * 0.9}px ${DISPLAY}`; g.fillText('C', w / 2, h / 2 + 3);
   }, { res: 600 });
-  cMark.position.set(0.0755, 0, 0);
+  cMark.position.set(0.083, 0, 0);
   cMark.rotation.y = Math.PI / 2;
   armband.add(cMark);
   armband.visible = false;
@@ -175,7 +194,7 @@ export function createPlayer(options = {}) {
     idle: () => ({}),
     juggle: (t) => {
       const k = Math.max(0, Math.sin(t * 5.2));
-      return { hipR: -0.3 - k * 0.55, kneeR: 0.35 + k * 0.15, shLz: 0.5, shRz: -0.55, elL: -0.5, elR: -0.5, lean: 0.06, headX: 0.22 };
+      return { hipR: -0.3 - k * 0.55, kneeR: 0.35 + k * 0.15, shLz: 0.34, shRz: -0.38, elL: -0.75, elR: -0.7, lean: 0.06, headX: 0.12 };
     },
     proud: (t) => ({ shLz: 0.75, shRz: -0.75, elLz: -1.55, elRz: 1.55, elL: -0.15, elR: -0.15, headX: -0.06, headY: Math.sin(t * 0.7) * 0.15, hipLz: 0.07, hipRz: -0.07 }),
     present: (t) => ({ shLz: 1.4 + Math.sin(t * 2) * 0.04, shL: -0.35, elL: -0.3, headY: 0.35, twist: 0.1, shRz: -0.75, elRz: 1.55 }),

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvasTexture, fitText, lambert, mesh, glow, DISPLAY, BODY } from './util.js';
 import { SPACING } from './stadium.js';
-import { on, emit, store } from '../extras/hub.js';
+import { on, store } from '../extras/hub.js';
 
 // ---------- giant cloth banners that ripple in the stands ----------
 function tifo(scene, time, draw, x, z, side) {
@@ -97,9 +97,9 @@ function screens(scene, count) {
 
 // ---------- kick-off time and rain ----------
 const TIMES = {
-  night: { label: '🌙 Night', low: 0x14203f, high: 0x03040b, glow: 0x1f1233, fog: 0x0a1230, hemi: 1.5, key: 2.1, keyColor: 0xfff1dc },
-  dusk: { label: '🌇 Dusk', low: 0xe0724a, high: 0x1c2a63, glow: 0x7a3a2a, fog: 0x4a2f45, hemi: 2.1, key: 2.6, keyColor: 0xffb070 },
-  rain: { label: '🌧 Rain', low: 0x28324a, high: 0x0b0e18, glow: 0x101422, fog: 0x1a2236, hemi: 1.35, key: 1.5, keyColor: 0xc6d6ff },
+  night: { low: 0x14203f, high: 0x03040b, glow: 0x1f1233, fog: 0x0a1230, hemi: 1.25, key: 2.9, keyColor: 0xfff1dc },
+  dusk: { low: 0xe0724a, high: 0x1c2a63, glow: 0x7a3a2a, fog: 0x4a2f45, hemi: 1.6, key: 3.3, keyColor: 0xffb070 },
+  rain: { low: 0x28324a, high: 0x0b0e18, glow: 0x101422, fog: 0x1a2236, hemi: 1.3, key: 1.8, keyColor: 0xc6d6ff },
 };
 
 function makeRain(scene, time, count) {
@@ -138,12 +138,9 @@ export function createAtmosphere(scene, stadium, coarse) {
   tifo(scene, time, shirtBanner, 24, -6.4 * SPACING, 1);
   screens(scene, coarse ? 2 : 3);
   const rain = makeRain(scene, time, coarse ? 500 : 1100);
-  const button = document.querySelector('#weather');
-  const order = Object.keys(TIMES);
-  let current = 'night';
+  const buttons = [...document.querySelectorAll('[data-time]')];
 
   function set(name) {
-    current = name;
     const c = TIMES[name];
     stadium.sky.uLow.value.set(c.low);
     stadium.sky.uHigh.value.set(c.high);
@@ -153,13 +150,10 @@ export function createAtmosphere(scene, stadium, coarse) {
     stadium.lights.key.intensity = c.key;
     stadium.lights.key.color.set(c.keyColor);
     rain.lines.visible = name === 'rain';
-    button.textContent = c.label;
+    buttons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.time === name));
     store.set('time', name);
   }
-  button.onclick = () => {
-    set(order[(order.indexOf(current) + 1) % order.length]);
-    emit('weather', current);
-  };
+  buttons.forEach((b) => { b.onclick = () => set(b.dataset.time); });
   set(TIMES[store.get('time', 'night')] ? store.get('time', 'night') : 'night');
 
   return {

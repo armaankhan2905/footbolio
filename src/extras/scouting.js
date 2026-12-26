@@ -96,9 +96,10 @@ export function setupScouting({ openProject, reducedMotion }) {
     g.clearRect(0, 0, pad.width, pad.height);
     length = 0;
     send.disabled = true;
+    pad.parentElement.classList.remove('inked');
     contract.classList.remove('signed');
   };
-  pad.addEventListener('pointerdown', (e) => { drawing = true; last = at(e); pad.setPointerCapture(e.pointerId); });
+  pad.addEventListener('pointerdown', (e) => { pad.parentElement.classList.add('inked'); drawing = true; last = at(e); pad.setPointerCapture(e.pointerId); });
   pad.addEventListener('pointerup', () => { drawing = false; });
   pad.addEventListener('pointermove', (e) => {
     if (!drawing) return;

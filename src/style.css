@@ -199,10 +199,11 @@ body.facts .dock, body.facts #missions, body.facts #toast, body.facts #broadcast
 #contract li span { color: var(--muted); }
 #contract li b { text-align: right; }
 .pad { position: relative; overflow: hidden; border-radius: 12px; }
+.pad:not(.inked)::after { content: "✍ Draw your signature here"; position: absolute; inset: 0; display: grid; place-content: center; color: #6b7391; font-size: 14px; font-weight: 600; pointer-events: none; }
 .panel:has(.skill-result:not(:empty)) .skillset + .hint { display: none; }
 .commentary { max-width: min(46vw, 460px); }
 .pad canvas { width: 100%; height: auto; background: #f7f3e8; border-radius: 12px; touch-action: none; cursor: crosshair; display: block; }
-.pad i { position: absolute; right: 14px; top: 18px; font: 400 34px var(--display); font-style: normal; color: #c2183c; border: 4px solid #c2183c; border-radius: 10px; padding: 0 12px; transform: rotate(-12deg) scale(2.4); opacity: 0; transition: transform .25s, opacity .25s; }
+.pad i { pointer-events: none; position: absolute; right: 14px; top: 18px; font: 400 34px var(--display); font-style: normal; color: #c2183c; border: 4px solid #c2183c; border-radius: 10px; padding: 0 12px; transform: rotate(-12deg) scale(2.4); opacity: 0; transition: transform .25s, opacity .25s; }
 #contract.signed .pad i { transform: rotate(-12deg) scale(1); opacity: .9; }
 #send-offer:disabled { opacity: .45; cursor: not-allowed; }
 body.facts #info, body.facts #filters { display: none; }

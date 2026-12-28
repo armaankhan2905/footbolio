@@ -15,8 +15,8 @@ const verified = () => {
   badge.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>';
   return badge;
 };
-// the list runs newest first, so matchday numbers count down
-const matchday = (i) => hackathons.length - i;
+// numbered in the order shown, which is the portfolio's order rather than by date
+const matchday = (i) => i + 1;
 
 export function setupShowcase({ openProject, reducedMotion }) {
   const dialog = $('#report');

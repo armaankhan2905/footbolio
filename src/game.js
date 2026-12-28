@@ -40,7 +40,7 @@ const LINES = [
   'Ten projects in a 4-3-3. Tap any shirt.',
   'Silverware time! Top 10 at Digital Campus 2.0.',
   'Seven certificates on the wall. Tap one to verify it.',
-  'Training never stops: Python, Java, React, AI.',
+  'Training never stops: Python, Java, React and more.',
   'Drag from the ball to the goal, then let go.',
 ];
 const MORE = [

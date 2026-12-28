@@ -557,8 +557,9 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       $('#commentary').textContent = ''; // hushes the last line while he runs
       arrived = false;
     }
-    // the new line waits until he is actually there
-    if (!arrived && Math.abs(sNow - near) < 0.06) {
+    // the new line waits until he is nearly there, a little short or a little past; a long jump
+    // across the timeline stays quiet at the sections it only passes through
+    if (!arrived && Math.abs(sNow - near) < 0.22 && Math.abs(target - near) < 0.3) {
       arrived = true;
       idle = 0;
       $('#commentary').textContent = LINES[near];

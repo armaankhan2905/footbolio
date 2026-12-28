@@ -185,8 +185,8 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
       station.ripple(s.aim.x, s.aim.y);
       audio.cheer();
       onCheer(s.hit ? 2 : 1);
-      onFlash(s.hit ? 'TOP BINS!' : s.streak % 3 === 0 ? 'HAT-TRICK!' : 'GOOOAL!', '#ffc93c');
-      onCommentary(s.hit ? `Right through the ring! +${points} points.` : `What a finish! +${points} point${points > 1 ? 's' : ''}.`);
+      onFlash(s.hit ? 'BullsEye!' : s.streak % 3 === 0 ? 'HAT-TRICK!' : 'GOOOAL!', '#ffc93c');
+      onCommentary(s.hit ? `BullsEye! Right through the ring! +${points} points.` : `What a finish! +${points} point${points > 1 ? 's' : ''}.`);
       emit('goal', { mode: s.mode, target: s.hit, goals: s.goals });
     } else {
       s.streak = 0;

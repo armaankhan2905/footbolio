@@ -131,7 +131,7 @@ export function createSetpiece({ scene, z0, station, keeper, audio, onFlash, onC
   const setAim = (x, y, bend) => {
     s.aim.set(clamp(x, -4, 4), clamp(y, 0.18, 3.2), goalZ - 0.4);
     // on a free kick the chosen curve wins; on "Straight" a curved drag still bends it
-    s.shotBend = (s.mode === 'freekick' && s.bend) || bend;
+    s.shotBend = (s.mode === 'freekick' && s.bend) || bend || 0;
   };
   function aim(x, y, bend = 0) {
     if (s.state !== 'ready') return;

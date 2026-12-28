@@ -357,7 +357,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       }
     }
     // small wobbles are not a bend; upward drags have a negative y direction
-    const bend = Math.abs(bow) < length * 0.05 ? 0 : clamp((-bow / length) * 3, -1.15, 1.15);
+    // (a plain tap has no length at all: dividing by it would make the ball's position NaN)
+    const bend = !length || Math.abs(bow) < length * 0.05 ? 0 : clamp((-bow / length) * 3, -1.15, 1.15);
     return [hit.x, hit.y, bend];
   }
   // A shot is a drag up the pitch, or a tap inside the goal. Anything else is a slip.

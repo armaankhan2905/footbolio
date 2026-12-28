@@ -301,11 +301,21 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     $('#commentary').textContent = good
       ? `Keepie-uppies: ${juggle.count} · best ${juggle.best}`
       : `Dropped it! Tap as the ball reaches his boot · best ${juggle.best}`;
-    // phones have no commentary bar, so the score shows where the thumb is
-    juggleButton.textContent = good ? `Nice! ${juggle.count} in a row · best ${juggle.best}` : `${miss}! Tap as it reaches his boot`;
+    showScore(good ? `Nice! ${juggle.count} in a row · best ${juggle.best}` : `${miss}! Tap as it reaches his boot`);
+  }
+  // phones have no commentary bar, so the score shows where the thumb is
+  function showScore(text) {
+    juggleButton.textContent = text;
     clearTimeout(inviteTimer);
     inviteTimer = setTimeout(() => { juggleButton.textContent = invite; }, 4000);
     idle = 0;
+  }
+  // a bounce that goes by untouched ends the streak there and then
+  function checkSkipped() {
+    if (!juggle.count || bounce() <= juggle.last + 1.22) return;
+    juggle.count = 0;
+    $('#commentary').textContent = `Missed one! Back to 0 · best ${juggle.best}`;
+    showScore(`Missed one! Back to 0 · best ${juggle.best}`);
   }
   // timed on the press, not the release; a click with no pointer is the keyboard
   juggleButton.addEventListener('pointerdown', (e) => { if (e.button === 0) tap(); });
@@ -512,6 +522,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     const dt = Math.min(raw, 0.05);
     t += dt;
     adapt(raw);
+    checkSkipped();
 
     const { s: target, p } = chapterProgress();
     // long jumps (timeline clicks) glide instead of teleporting

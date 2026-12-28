@@ -7,6 +7,8 @@ import { setupMissions } from './extras/missions.js';
 import { setupScouting } from './extras/scouting.js';
 import { setupProgramme } from './extras/programme.js';
 import { setupShowcase } from './extras/showcase.js';
+import { setupWalkout } from './extras/walkout.js';
+import { setupFlourish } from './extras/flourish.js';
 import { profile, semesters, squad, skills } from './data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -48,6 +50,8 @@ $('#skills').append(...skills.map((s) => {
 
 // ---------- fan zone (listens before the match starts) ----------
 setupMissions(reducedMotion);
+setupWalkout({ reducedMotion });
+setupFlourish({ reducedMotion });
 // ---------- scouting report ----------
 const dossier = $('#dossier');
 let openIndex = 0;

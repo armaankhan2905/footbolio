@@ -96,6 +96,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   on('enter', () => {
     entered = true;
     audio.whistle();
+    if (reducedMotion || scrollY > 10) return;
+    // the walk-out: the stands roar and the sky lights up as his name lands
+    setTimeout(() => { cheer = 1; audio.cheer(); wave = 0; }, 900);
+    for (let k = 0; k < 7; k++) setTimeout(volley, 1300 + k * 280);
   });
   if (!coarse) createBeams(scene);
   const motes = createMotes(scene, coarse ? 140 : 260);
@@ -151,6 +155,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     heldCup.add(shine);
     scene.add(heldCup);
   }
+
+  // a warm follow-spot so he stands out in the opening shot
+  const spot = new THREE.PointLight(0xffe2b0, 0, 8, 1.6);
+  scene.add(spot);
 
   const ball = makeBall(0.17);
   const ballShadow = blobShadow(0.55);
@@ -591,7 +599,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     camera.lookAt(camLook);
     const shift = THREE.MathUtils.lerp(a.shift, b.shift, f);
     // opening fly-in from the stands
-    intro = sNow > 0.05 ? 0 : entered ? Math.max(0, intro - Math.min(raw, 0.05) / 2.6) : intro;
+    intro = sNow > 0.05 ? 0 : entered ? Math.max(0, intro - Math.min(raw, 0.05) / 4.2) : intro;
     if (intro > 0) {
       const k = intro * intro * intro;
       camPos.lerp(introPos, k);
@@ -619,6 +627,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     const want = cut ? Math.PI - 0.27 : running ? Math.atan2(dx, dz) : shots[near].face;
     facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * Math.min(1, dt * 9);
     hero.root.position.copy(heroPos);
+    spot.position.set(heroPos.x + 1.1, heroPos.y + 2.5, heroPos.z + 1.7);
+    spot.intensity = 11 * clamp(1 - sNow * 1.5, 0, 1);
 
     hero.root.scale.setScalar(1 + 0.55 * Math.max(0, 1 - Math.abs(sNow - 3))); // readable from the high squad camera
     // a roulette spin as he passes each gate

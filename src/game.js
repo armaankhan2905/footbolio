@@ -256,8 +256,6 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     drag = null;
     posing.time = 0;
     $('#gamebar').inert = i !== LAST;
-    // at the goal a drag aims, so it must not scroll the page on touch screens
-    canvas.style.touchAction = i === LAST ? 'none' : '';
     setpiece.cancelAim();
   });
 
@@ -372,6 +370,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   addEventListener('pointermove', (e) => {
     if (drag) {
       drag.push([e.clientX, e.clientY]);
+      if (drag.tapOnly) return;
       const shotAim = readDrag();
       if (shotAim && isShot(shotAim)) setpiece.aim(...shotAim);
       else setpiece.cancelAim();
@@ -418,9 +417,15 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     down = [e.clientX, e.clientY];
     if (sNow > LAST - 0.1 && !photoMode) {
       drag = [down];
+      // a finger that starts away from the ball is scrolling: only a tap there shoots
+      drag.tapOnly = e.pointerType === 'touch' && !onBall(e);
       canvas.setPointerCapture(e.pointerId);
     } else orbit.from = e.clientX;
   });
+  // swipes scroll the page everywhere, except one that picks up the ball at the goal
+  canvas.addEventListener('touchstart', (e) => {
+    if (sNow > LAST - 0.1 && !photoMode && e.touches.length === 1 && onBall(e.touches[0])) e.preventDefault();
+  }, { passive: false });
   const release = () => { orbit.from = null; };
   addEventListener('pointerup', release);
   addEventListener('pointercancel', () => {
@@ -431,14 +436,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   canvas.addEventListener('pointerup', (e) => {
     if (drag) {
       drag.push([e.clientX, e.clientY]);
-      const shotAim = readDrag(), good = shotAim && isShot(shotAim), pulled = drag.at(-1)[1] - drag[0][1];
+      const slid = Math.hypot(e.clientX - drag[0][0], e.clientY - drag[0][1]) > 12;
+      const shotAim = readDrag(), good = !(drag.tapOnly && slid) && shotAim && isShot(shotAim);
       drag = null;
       if (good) shoot(...shotAim);
-      else {
-        setpiece.cancelAim();
-        // a finger pulled down the screen means "scroll back", as anywhere else
-        if (e.pointerType === 'touch' && pulled > 40) scrollBy({ top: -pulled * 2.5, behavior: 'smooth' });
-      }
+      else setpiece.cancelAim();
       return;
     }
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return;

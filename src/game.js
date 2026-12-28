@@ -219,6 +219,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   });
   const shoot = (...target) => { if (sNow > LAST - 0.1) setpiece.shoot(...target); };
   $('#shoot').onclick = () => shoot();
+  // on a phone the controls can be scrolled up over the ball: bring the pitch back before using them
+  $('#gamebar').addEventListener('click', () => {
+    const top = $('#contact').offsetTop;
+    if (window.innerWidth <= 820 && window.innerHeight > window.innerWidth && scrollY > top + 8) scrollTo({ top, behavior: reducedMotion ? 'instant' : 'smooth' });
+  });
 
   // ---------- photo poses ----------
   const posing = { name: 'wave', time: 0 };
@@ -559,7 +564,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     }
     photoEase = damp(photoEase, photoMode ? 1 : 0, 5, dt);
     // move the subject out from behind the text panel
-    camera.setViewOffset(width, height, narrow ? 0 : -width * shift * (1 - photoEase), narrow ? height * (aspect > 0.7 ? 0.17 : 0.21) * (1 - photoEase) : 0, width, height);
+    // at the goal a phone frames higher still, and a sideways one a little, so the ball clears the controls under it
+    camera.setViewOffset(width, height, narrow ? 0 : -width * shift * (1 - photoEase), narrow ? height * ((aspect > 0.7 ? 0.17 : 0.21) + 0.07 * atGoal) * (1 - photoEase) : height <= 500 ? height * 0.1 * atGoal * (1 - photoEase) : 0, width, height);
     // the key light and its shadow travel with the action
     stadium.lights.key.target.position.set(camLook.x, 0, camLook.z);
     stadium.lights.key.position.set(camLook.x + 7, 15, camLook.z + 9);
@@ -619,7 +625,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     // the ball
     const sin = Math.sin(facing), cos = Math.cos(facing);
     const local = (side, forward, y) => ballPos.set(heroPos.x + cos * side + sin * forward, y, heroPos.z - sin * side + cos * forward);
-    if (near === LAST && (!running || celebrating)) {
+    // once a kick is on, the ball belongs to the shot, even if the camera is still settling
+    if (near === LAST && (!running || celebrating || setpiece.state.state !== 'ready')) {
       setpiece.ball(ballPos, dt, ball.rotation);
     } else if (running) {
       // step-overs: the ball shifts side to side ahead of him, or stays tight in a spin

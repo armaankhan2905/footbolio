@@ -24,7 +24,7 @@ function stingers() {
     const forward = i > last ? 1 : -1;
     const changed = i !== last;
     last = i;
-    playing?.stop();
+    playing?.complete(); // finished, not stopped: a stopped one can leave its word on screen
     word.style.opacity = 0;
     // nothing over the opening or the plain page
     if (!changed || i === 0 || document.body.classList.contains('facts')) return;

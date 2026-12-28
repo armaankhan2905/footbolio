@@ -39,8 +39,8 @@ const sloganBanner = (g, w, h) => {
   g.fillStyle = '#0b1126'; g.fillRect(0, 0, w, h);
   g.strokeStyle = '#ffcb2f'; g.lineWidth = 26; g.strokeRect(13, 13, w - 26, h - 26);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffffff'; fitText(g, 'BUILT IN', w / 2, h * 0.32, w * 0.85, 190);
-  g.fillStyle = '#ffcb2f'; fitText(g, 'CHANDIGARH', w / 2, h * 0.7, w * 0.85, 200);
+  g.fillStyle = '#ffffff'; fitText(g, 'CODE. KICK.', w / 2, h * 0.32, w * 0.85, 190);
+  g.fillStyle = '#ffcb2f'; fitText(g, 'REPEAT.', w / 2, h * 0.7, w * 0.85, 200);
 };
 
 // ---------- big screens ----------
@@ -136,6 +136,9 @@ export function createAtmosphere(scene, stadium, coarse) {
   tifo(scene, time, shirtBanner, -24, -24, -1);
   tifo(scene, time, sloganBanner, 24, -30, 1);
   tifo(scene, time, shirtBanner, 24, -6.4 * SPACING, 1);
+  tifo(scene, time, sloganBanner, -24, -2.4 * SPACING, -1);
+  tifo(scene, time, shirtBanner, 24, -3.55 * SPACING, 1);
+  tifo(scene, time, sloganBanner, -24, -5.45 * SPACING, -1);
   screens(scene, coarse ? 2 : 3);
   const rain = makeRain(scene, time, coarse ? 500 : 1100);
   const buttons = [...document.querySelectorAll('[data-time]')];

@@ -102,7 +102,7 @@ function stands(scene) {
         if (Math.random() < 0.18) continue;
         const c = palette[(Math.random() * palette.length) | 0];
         heads.push(x - side * 0.2 + (Math.random() - 0.5) * 0.3, y + 0.34 + Math.random() * 0.12, z + (Math.random() - 0.5) * 0.3);
-        colors.push(c.r * 0.75, c.g * 0.75, c.b * 0.75);
+        colors.push(c.r * 0.85, c.g * 0.85, c.b * 0.85);
         seeds.push(Math.random());
       }
     }
@@ -135,42 +135,88 @@ function stands(scene) {
   const uniforms = { uTime: { value: 0 }, uCheer: { value: 0 }, uScale: { value: 500 }, uWave: { value: 999 } };
   const crowd = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms, vertexColors: true,
-    vertexShader: `attribute float seed; uniform float uTime, uCheer, uScale, uWave; varying vec3 vC;
+    vertexShader: `attribute float seed; uniform float uTime, uCheer, uScale, uWave;
+      varying vec3 vC; varying float vSeed, vArms, vDim, vLight;
       void main(){
         vec3 p = position;
-        p.y += sin(uTime*(2.+seed*3.) + seed*40.) * .05 + uCheer * abs(sin(uTime*7. + seed*30.)) * .45;
         float rise = exp(-pow((p.z - uWave) / 3.2, 2.));
-        p.y += rise * 1.1;
+        p.y += sin(uTime*(2.+seed*3.) + seed*40.) * .05 + uCheer * abs(sin(uTime*7. + seed*30.)) * .45 + rise * 1.1;
         vec4 mv = modelViewMatrix * vec4(p,1.);
+        // a few are always on their feet with their arms up; a roar or the wave lifts everyone
+        float keen = step(.84, seed) * step(.2, sin(uTime*1.6 + seed*50.));
+        float scarf = step(.5, seed) * step(seed, .57);
+        vArms = max(max(keen, scarf), step(.25, max(uCheer * step(.25, fract(seed*7.3)), rise)));
+        // phone torches and camera flashes
+        float torch = step(.955, fract(seed*13.7)) * (.45 + .55*sin(uTime*2.3 + seed*90.));
         float flash = step(.9985, fract(seed*91.7 + floor(uTime*6.)*.137));
-        vC = color * (.85 + uCheer*.6 + rise*1.4) + flash * 2.5;
-        float fogF = 1. - smoothstep(45., 150., -mv.z);
-        vC *= .25 + .75*fogF;
-        gl_PointSize = min(uScale * (.55 + flash*.4) / -mv.z, 26.);
+        vLight = max(torch, flash * 2.);
+        vSeed = seed;
+        vC = color * (1. + uCheer*.6 + rise*1.4);
+        vDim = .3 + .7 * (1. - smoothstep(45., 150., -mv.z));
+        gl_PointSize = min(uScale * 1.02 / -mv.z, 52.);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: 'varying vec3 vC; void main(){ vec2 d = gl_PointCoord - .5; if(dot(d,d) > .25) discard; gl_FragColor = vec4(vC,1.); }',
+    fragmentShader: `uniform float uTime; varying vec3 vC; varying float vSeed, vArms, vDim, vLight;
+      float limb(vec2 p, vec2 a, vec2 b){ vec2 pa = p-a, ba = b-a; return length(pa - ba*clamp(dot(pa,ba)/dot(ba,ba), 0., 1.)); }
+      void main(){
+        vec2 p = vec2(gl_PointCoord.x - .5, .5 - gl_PointCoord.y);
+        // swaying from side to side, each in their own time
+        p.x -= sin(uTime*(1.4 + vSeed) + vSeed*60.) * .06 * (p.y + .5);
+        vec2 m = vec2(abs(p.x), p.y);
+        float tone = fract(vSeed*5.9);
+        vec3 skin = mix(vec3(.82,.57,.42), vec3(.36,.22,.15), tone);
+        vec3 c = vec3(0.); float hit = 0.;
+        if (length(vec2(max(m.x - .09, 0.), min(p.y + .09, 0.) * .0 + max(p.y + .09, 0.))) < .12 && p.y < .05) { c = vC * (.8 + .35*(p.y + .5)); hit = 1.; }
+        vec2 hand = mix(vec2(.24,-.34), vec2(.29,.27), vArms);
+        if (limb(m, vec2(.17,-.07), hand) < .055) { c = vC * .9; hit = 1.; }
+        if (length(m - hand) < .065) { c = skin; hit = 1.; }
+        float head = length(p - vec2(0., .14));
+        if (head < .125) { c = p.y > .19 - tone*.02 ? vec3(.09,.06,.05) + tone*.08 : skin; hit = 1.; }
+        if (vSeed > .5 && vSeed < .57 && m.x < .4 && abs(p.y - .32) < .065) {
+          c = mod(floor(p.x*9. + 20.), 2.) < 1. ? vec3(.76,.07,.24) : vec3(1.,.79,.18); hit = 1.;
+        }
+        c *= vDim;
+        if (vLight > 0.) {
+          float d = length(p - vec2(.29,.36));
+          float shine = smoothstep(.16, 0., d) * vLight;
+          if (shine > .04) { c = mix(c, vec3(.95,.97,1.), min(shine*1.6, 1.)); hit = 1.; }
+        }
+        if (hit < .5) discard;
+        gl_FragColor = vec4(c, 1.);
+      }`,
   }));
   crowd.frustumCulled = false;
   scene.add(crowd);
   return uniforms;
 }
 
+// LED boards round the pitch, forever scrolling
 function banners(scene) {
-  const words = ['ARMAAN KHAN', 'MATCHDAY', 'CHANDIGARH', 'BUILD · SHIP · REPEAT', 'CHITKARA ’29', 'AI / ML', 'PLAY ON'];
-  for (let i = 0; i < 14; i++) {
-    const side = i % 2 ? 1 : -1;
-    const word = words[i % words.length];
-    const b = textPlane(12, 1.1, (g, w, h) => {
-      g.fillStyle = i % 3 === 0 ? '#ffc93c' : '#2450d8'; g.fillRect(0, 0, w, h);
-      g.fillStyle = i % 3 === 0 ? '#10152b' : '#ffffff';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      fitText(g, word, w / 2, h / 2 + 3, w * 0.9, h * 0.68, DISPLAY);
-    }, { res: 48 });
-    b.position.set(side * 22.9, 0.72, 20 - Math.floor(i / 2) * 39);
-    b.rotation.y = -side * Math.PI / 2;
-    scene.add(b);
-  }
+  const messages = [['ARMAAN KHAN · #10', '#ffc93c', '#10152b'], ['MATCHDAY', '#2450d8', '#ffffff'],
+    ['BUILD · SHIP · REPEAT', '#a8123e', '#ffffff'], ['CHANDIGARH', '#0b1126', '#ffc93c'], ['AI / ML', '#2450d8', '#ffffff']];
+  const tex = canvasTexture(2048, 96, (g, w, h) => {
+    const cell = w / messages.length;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    messages.forEach(([text, back, ink], i) => {
+      g.fillStyle = back; g.fillRect(i * cell, 0, cell + 1, h);
+      g.fillStyle = ink;
+      fitText(g, text, i * cell + cell / 2, h / 2 + 3, cell * 0.86, h * 0.66, DISPLAY);
+    });
+    // the gaps between the diodes
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    for (let x = 0; x < w; x += 5) g.fillRect(x, 0, 1, h);
+    for (let y = 0; y < h; y += 5) g.fillRect(0, y, w, 1);
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  const ribbon = (width, x, y, z, turn, height) => {
+    const geo = new THREE.PlaneGeometry(width, height);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (width / 24));
+    mesh(geo, basic(0xffffff, { map: tex }), scene, x, y, z).rotation.y = turn;
+  };
+  for (const side of [-1, 1]) ribbon(LENGTH, side * 22.92, 0.72, MID, -side * Math.PI / 2, 1.15);
+  return tex;
 }
 
 function floodlights(scene) {
@@ -290,7 +336,7 @@ export function createStadium(scene) {
   scene.add(skyline);
   pitch(scene);
   const crowd = stands(scene);
-  banners(scene);
+  const boards = banners(scene);
   floodlights(scene);
   const chapterGates = gates(scene);
   const hemi = new THREE.HemisphereLight(0xc3d4ff, 0x1d4a30, 1.5);
@@ -309,5 +355,5 @@ export function createStadium(scene) {
   const rim = new THREE.DirectionalLight(0x5d8bff, 1.7);
   rim.position.set(-8, 6, -7);
   scene.add(key, rim);
-  return { dome, sky: skyUniforms, lights: { hemi, key, rim }, skyline, crowd, gates: chapterGates };
+  return { boards, dome, sky: skyUniforms, lights: { hemi, key, rim }, skyline, crowd, gates: chapterGates };
 }

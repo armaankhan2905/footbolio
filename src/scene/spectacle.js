@@ -93,7 +93,45 @@ function flags(scene, count) {
   return uniforms;
 }
 
+// searchlights sweeping the sky from behind the ground
+function searchlights(scene, count) {
+  const geo = new THREE.CylinderGeometry(5.5, 0.35, 90, 24, 1, true);
+  geo.translate(0, 45, 0);
+  const rig = new THREE.Group();
+  const beams = Array.from({ length: count }, (_, i) => {
+    const beam = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color([0x6f9bff, 0xffc93c, 0xff5d8a][i % 3]) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: `varying float vH, vFace;
+        void main(){
+          vH = uv.y;
+          vec4 mv = modelViewMatrix * vec4(position, 1.);
+          vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `uniform vec3 uColor; varying float vH, vFace;
+        void main(){
+          gl_FragColor = vec4(uColor, pow(1. - vH, 1.3) * pow(vFace, 2.) * .3);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    beam.position.x = (i - (count - 1) / 2) * (150 / count);
+    beam.frustumCulled = false;
+    rig.add(beam);
+    return beam;
+  });
+  scene.add(rig);
+  return (t, z) => {
+    rig.position.z = z - 100;
+    beams.forEach((beam, i) => {
+      beam.rotation.z = Math.sin(t * (0.22 + (i % 3) * 0.07) + i * 1.9) * 0.55;
+      beam.rotation.x = Math.sin(t * 0.17 + i) * 0.18;
+    });
+  };
+}
+
 export function createSpectacle(scene, coarse) {
+  const sweep = searchlights(scene, coarse ? 4 : 6);
   const { ship, uniforms: cloth } = airship(scene);
   const fans = flags(scene, coarse ? 26 : 54);
   const tail = Array.from({ length: 10 }, (_, i) => {
@@ -105,6 +143,7 @@ export function createSpectacle(scene, coarse) {
   return {
     // focus: where the camera looks; shot: the ball while it is in the air
     update(dt, t, focus, cheer, shot) {
+      sweep(t, focus.z);
       cloth.uTime.value = t;
       fans.uTime.value = t;
       fans.uCheer.value = cheer;

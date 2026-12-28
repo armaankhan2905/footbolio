@@ -722,6 +722,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     }
     // the wave starts beside him and rolls away down the ground
     stadium.crowd.uWave.value = wave < 0 ? 999 : camLook.z + 14 - wave * 95;
+    if (!reducedMotion) stadium.boards.offset.x = (t * 0.035) % 1;
     motes.uTime.value = t;
     motes.uCentre.value.copy(camLook);
     if (near === 4 && !reducedMotion && (fireworkIn -= dt) < 0) { volley(); fireworkIn = 0.8 + Math.random(); }

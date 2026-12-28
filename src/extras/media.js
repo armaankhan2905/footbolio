@@ -34,7 +34,7 @@ export function setupCommentator() {
 
   let timer = 0, current = '', entered = false;
   const hush = () => { clearTimeout(timer); current = ''; voice.cancel(); };
-  const say = (delay = 500) => {
+  const say = (delay = 200) => {
     const text = line.textContent;
     if (text === current) return;
     hush(); // the old line belongs to whatever was on screen before

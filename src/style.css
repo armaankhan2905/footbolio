@@ -150,7 +150,10 @@ body.photo main, body.photo .top, body.photo .bottom, body.photo .gamebar, body.
 
 /* ---------- chapters ---------- */
 main { position: relative; z-index: 2; pointer-events: none; }
-.chapter { height: 210vh; }
+/* every scroll should move something: only a short rest in each section, and none at either end
+   (a panel with more to show makes its own section longer, see main.js) */
+.chapter { height: 112vh; }
+body:not(.facts) #kickoff, body:not(.facts) #contact { height: 100vh; }
 /* the last panel and the game controls travel together, controls on top */
 .stack { --top: max(96px, calc(50vh - 230px)); position: sticky; top: var(--top); margin-left: clamp(16px, 4.5vw, 84px); width: min(440px, 38vw); max-height: calc(100vh - var(--top) - 66px); display: flex; flex-direction: column; gap: 10px; }
 .chapter:not(#kickoff) .stack .panel { position: static; margin: 0; width: auto; max-height: none; min-height: 0; flex: 0 1 auto; }

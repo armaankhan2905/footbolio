@@ -172,9 +172,25 @@ let fading = false;
 // keep in step with the "phones" block at the end of style.css
 const flow = matchMedia('(max-width: 820px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)');
 const sheets = [...document.querySelectorAll('.hero h1, .chapter:not(#kickoff) > .panel, .stack')];
+// a panel taller than the screen is read by scrolling the page: its section grows by just that much
+let readAt = -1;
+function pageThroughPanels(off) {
+  const y = window.scrollY, moved = y !== readAt;
+  readAt = y;
+  for (const panel of panels) {
+    if (panel.classList.contains('hero')) continue;
+    const chapter = panel.closest('.chapter');
+    const more = off ? 0 : panel.scrollHeight - panel.clientHeight;
+    const height = more > 1 ? `calc(112vh + ${more}px)` : '';
+    if (chapter.style.height !== height) chapter.style.height = height;
+    // only a page scroll moves it, so scrolling inside the panel still works
+    if (more > 1 && moved) panel.scrollTop = Math.min(more, Math.max(0, y - chapter.offsetTop));
+  }
+}
 function fadePanels() {
   fading = false;
   const facts = document.body.classList.contains('facts');
+  pageThroughPanels(facts || flow.matches);
   // phones scroll the page itself: nothing fades, but the controls step aside once a sheet is up
   if (flow.matches) {
     for (const panel of panels) panel.style.opacity = panel.style.visibility = '';
@@ -196,6 +212,9 @@ function fadePanels() {
 const queueFade = () => { if (!fading) { fading = true; requestAnimationFrame(fadePanels); } };
 addEventListener('scroll', queueFade, { passive: true });
 addEventListener('resize', queueFade);
+// filtering, opening a semester or a loading certificate changes how much there is to read
+const resized = new ResizeObserver(queueFade);
+for (const panel of panels) for (const child of panel.children) resized.observe(child);
 $('#facts').addEventListener('click', queueFade);
 queueFade();
 

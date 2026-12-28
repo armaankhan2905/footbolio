@@ -519,7 +519,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   let sNow = chapterProgress().s;
   let intro = reducedMotion ? 0 : 1, zoom = 0, photoEase = 0, reverse = 0;
   const introPos = vec(-17, 15, 24), introLook = vec(0, 2, -14);
-  let idle = 0, still = 0;
+  let idle = 0, still = 0, arrived = false;
   const told = new Set();
   let facing = 0, last = performance.now(), active = -1, t = 0;
   const camPos = vec(0, 0, 0), camLook = vec(0, 0, 0), heroPos = shots[0].player.clone(), prev = heroPos.clone();
@@ -553,8 +553,15 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       canvas.classList.remove("pick", "aim");
       timeline.forEach((el, k) => el.classList.toggle('on', k === near));
       emit('chapter', near);
-      $('#commentary').textContent = LINES[near];
       $('#half').textContent = HALVES[near];
+      $('#commentary').textContent = ''; // hushes the last line while he runs
+      arrived = false;
+    }
+    // the new line waits until he is actually there
+    if (!arrived && Math.abs(sNow - near) < 0.06) {
+      arrived = true;
+      idle = 0;
+      $('#commentary').textContent = LINES[near];
       if (!reducedMotion) animate($('#commentary'), { opacity: [0, 1] }, { duration: 0.4 });
     }
     $('#marker').style.cssText = `left:${(sNow / LAST) * 100}%;rotate:${sNow * 620}deg`;
@@ -651,7 +658,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     hero.update(dt, t, pose, celebrating && pose === 'slide' ? 0 : speed, pose === 'strike' ? 20 : 9);
     idle += dt;
     // left alone, he offers one tip for this chapter and then lets it be
-    if (idle > 9 && !told.has(near)) {
+    if (arrived && idle > 9 && !told.has(near)) {
       told.add(near);
       $('#commentary').textContent = near === 1 && coarse ? 'Tap Crowd and watch the stands respond.' : MORE[near];
     }

@@ -6,7 +6,7 @@ import { SPACING } from './stadium.js';
 import { on, store } from '../extras/hub.js';
 
 // ---------- giant cloth banners that ripple in the stands ----------
-function tifo(scene, time, draw, x, z, side) {
+function tifo(scene, time, draw, x, z, side, size = 1, height = 6.4) {
   const tex = canvasTexture(1024, 512, draw);
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: tex }, uTime: time },
@@ -24,7 +24,8 @@ function tifo(scene, time, draw, x, z, side) {
       }`,
   });
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.5, 40, 16), mat);
-  cloth.position.set(x, 6.4, z);
+  cloth.position.set(x, height, z);
+  cloth.scale.setScalar(size);
   cloth.rotation.y = -side * (Math.PI / 2 - 0.45);
   scene.add(cloth);
 }
@@ -35,12 +36,13 @@ const shirtBanner = (g, w, h) => {
   fitText(g, 'ARMAAN', w / 2, h * 0.2, w * 0.9, 150);
   fitText(g, '10', w / 2, h * 0.66, w * 0.6, 330);
 };
-const sloganBanner = (g, w, h) => {
-  g.fillStyle = '#0b1126'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#ffcb2f'; g.lineWidth = 26; g.strokeRect(13, 13, w - 26, h - 26);
+// two-line chants, each one hung only once
+const chant = (first, second, back = '#0b1126', ink = '#ffffff', accent = '#ffcb2f') => (g, w, h) => {
+  g.fillStyle = back; g.fillRect(0, 0, w, h);
+  g.strokeStyle = accent; g.lineWidth = 26; g.strokeRect(13, 13, w - 26, h - 26);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffffff'; fitText(g, 'CODE. KICK.', w / 2, h * 0.32, w * 0.85, 190);
-  g.fillStyle = '#ffcb2f'; fitText(g, 'REPEAT.', w / 2, h * 0.7, w * 0.85, 200);
+  g.fillStyle = ink; fitText(g, first, w / 2, h * 0.32, w * 0.85, 190);
+  g.fillStyle = accent; fitText(g, second, w / 2, h * 0.7, w * 0.85, 200);
 };
 
 // ---------- big screens ----------
@@ -134,11 +136,12 @@ function makeRain(scene, time, count) {
 export function createAtmosphere(scene, stadium, coarse) {
   const time = { value: 0 };
   tifo(scene, time, shirtBanner, -24, -24, -1);
-  tifo(scene, time, sloganBanner, 24, -30, 1);
-  tifo(scene, time, shirtBanner, 24, -6.4 * SPACING, 1);
-  tifo(scene, time, sloganBanner, -24, -2.4 * SPACING, -1);
-  tifo(scene, time, shirtBanner, 24, -3.55 * SPACING, 1);
-  tifo(scene, time, sloganBanner, -24, -5.45 * SPACING, -1);
+  tifo(scene, time, chant('CODE. KICK.', 'REPEAT.'), -24, -2.4 * SPACING, -1);
+  tifo(scene, time, chant('SHIP IT', 'AND SCORE', '#a8123e'), 24, -3.55 * SPACING, 1);
+  tifo(scene, time, chant('ALL HEART', 'ALL CODE'), -24, -5.45 * SPACING, -1);
+  tifo(scene, time, chant('HIRE THE', 'NO. 10', '#0a4da2'), 24, -6.4 * SPACING, 1);
+  // behind the last goal, small enough to sit between the panel and the goal's sign
+  tifo(scene, time, chant('THE NEXT', 'BIG SIGNING', '#ffcb2f', '#10152b', '#a8123e'), -16.5, -7 * SPACING - 23, 0, 1.12, 6.6);
   screens(scene, coarse ? 2 : 3);
   const rain = makeRain(scene, time, coarse ? 500 : 1100);
   const buttons = [...document.querySelectorAll('[data-time]')];

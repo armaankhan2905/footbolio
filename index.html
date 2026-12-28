@@ -125,7 +125,9 @@
       <div class="panel">
         <p class="minute"><b>51'</b> Trophy room</p>
         <h2>Nine hackathons. Still hungry.</h2>
-        <ul id="hackathons" class="tags"></ul>
+        <p>Every one was a match. Tap a fixture for the report and certificate.</p>
+        <ul class="season" id="season-stats"></ul>
+        <div class="fixtures"><i class="fixture-ball" aria-hidden="true"></i><ol id="hackathons"></ol></div>
       </div>
     </section>
 
@@ -133,8 +135,8 @@
       <div class="panel">
         <p class="minute"><b>64'</b> Certifications</p>
         <h2>Seven badges on the wall</h2>
-        <p>Cloud, AI and security, five of them verifiable online.</p>
-        <ul id="certificates" class="certs"></ul>
+        <p>Cloud, AI and security, five of them verifiable online. Tap one to open it.</p>
+        <ul id="certificates" class="wall"></ul>
       </div>
     </section>
 
@@ -255,6 +257,20 @@
     <ul class="tags" id="d-tech"></ul>
     <div class="row" id="d-links"></div>
     <div class="row pager"><button class="btn" type="button" id="d-prev" aria-label="Previous project"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><button class="btn" type="button" id="d-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+  </dialog>
+
+  <dialog id="report" aria-labelledby="r-title">
+    <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div id="r-body">
+      <p class="r-kicker" id="r-kicker"></p>
+      <h2 id="r-title"></h2>
+      <p id="r-by"></p>
+      <div class="r-result" id="r-result"></div>
+      <a class="r-paper" id="r-paper" target="_blank" rel="noopener" title="Open full size"><img id="r-image" alt="" /></a>
+      <dl id="r-facts"></dl>
+      <div class="row" id="r-links"></div>
+    </div>
+    <div class="row pager"><button class="btn" type="button" id="r-prev" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><span id="r-count"></span><button class="btn" type="button" id="r-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div>
   </dialog>
 
   <dialog id="card" aria-label="Armaan Khan player card">

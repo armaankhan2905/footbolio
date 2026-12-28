@@ -24,7 +24,7 @@ export function setupProgramme() {
     el('h2', 'Projects'),
     el('ul', '', ...squad.map((p) => el('li', '', el('strong', p.name), `: ${p.tag}. ${p.tech.join(', ')}.`))),
     el('h2', 'Hackathons'),
-    el('p', hackathons.join(' · ')),
+    el('p', hackathons.map((h) => (h.result ? `${h.name} (${h.result})` : h.name)).join(' · ')),
     el('h2', 'Certifications'),
     el('p', certificates.map((c) => `${c.title} (${c.by}, ${c.date})`).join(' · ')),
     el('h2', 'Skills'),

@@ -85,19 +85,28 @@ export const trophies = [
   { title: 'Builder’s Theory 1.0', sub: 'Nexara AI Club', result: 'CLAIMSAATHI', metal: 0xdfe6f0, note: 'Team OverCooked Brains built the insurance companion.' },
 ];
 
+// Newest first. `result` is only set where there was a placing; `project` names a squad player.
 export const hackathons = [
-  'Digital Campus 2.0 — Top 10', 'PECathon 2026 — Top 40', 'Graviton 2026', 'The Builder’s Theory 1.0',
-  'Hack Helix 2026', 'NexHack 2.0', 'Omnirush Agentic Buildathon', 'Build With Bharat 5.0', 'Synapase 3.0',
+  { name: 'The Builder’s Theory 1.0', by: 'Nexara AI Club, Chitkara × Hacker Cult', date: '25 Dec 2026', team: 'OverCooked Brains', project: 'ClaimSaathi', color: '#c99a3a', image: 'certificates/builders-theory-1.webp' },
+  { name: 'Digital Campus 2.0', by: '#HackSprint · Google Cloud × Chitkara', date: '18 Dec 2026', team: 'PowerRangers', result: 'Top 10', color: '#4285f4', image: 'certificates/digital-campus-2-google-cloud.webp' },
+  { name: 'Synapase 3.0', by: 'Kalindi College, University of Delhi', date: '28 Nov 2026', team: 'OverCooked Brains', color: '#4f8fe0', image: 'certificates/synapase-3.webp' },
+  { name: 'Build With Bharat 5.0', by: 'Codeverse · Unstop', date: '21 Nov 2026', team: 'Hackstreet Boys', color: '#3a7bd5', image: 'certificates/build-with-bharat-5.webp' },
+  { name: 'Omnirush Agentic Buildathon', by: 'Omnirush · Unstop', date: '5 Nov 2026', color: '#8a5cf0', image: 'certificates/omnirush-buildathon-2026.webp' },
+  { name: 'Graviton 2026', by: 'CGC University, Mohali', date: '31 Oct – 1 Nov 2026', team: 'The Cupids', project: 'PhishShield', color: '#b866b0', image: 'certificates/graviton-2026.webp' },
+  { name: 'PECathon 2026', by: 'PECFEST LOCUS 2026', date: '30 Oct – 1 Nov 2026', team: 'OverCooked Brains', result: 'Top 40', project: 'PrivacyLens', color: '#d1a94f', image: 'certificates/pecathon-2026.webp' },
+  { name: 'NexHack 2.0', by: 'NexVerse IITM, Janakpuri', date: '5 Sep 2026', color: '#9b72ee', image: 'certificates/nexhack-2.webp' },
+  { name: 'Hack Helix 2026', by: 'Thapar Institute of Engineering and Technology', date: '18 Apr 2026', team: 'OOPtimal Minds', color: '#c9a227', image: 'certificates/hack-helix-2026.webp' },
 ];
 
+// `url` is the public verification page, where there is one.
 export const certificates = [
-  { title: 'Azure Data Fundamentals', by: 'Microsoft · DP-900', date: 'Sep 2026', color: '#1f9c72', url: 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=wBMXG-2FMV' },
-  { title: 'Azure AI Fundamentals', by: 'Microsoft', date: 'Nov 2025', color: '#2f8fd0', url: 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=CPGC-uTCL' },
-  { title: 'Cybersecurity for Everyone', by: 'University of Maryland · Coursera', date: 'Aug 2026', color: '#d9536d', url: 'https://www.coursera.org/verify/CO542NI79NQ3' },
-  { title: 'From Tokens to Transformers', by: 'IIT Guwahati', date: 'Nov 2026', color: '#1d4f8c' },
-  { title: 'Claude Code in Action', by: 'Claude Academy', date: 'Oct 2026', color: '#629987', url: 'https://academy.claude.com/verify/60388289ae43975c963069cde4e6b4f5' },
-  { title: 'Intro to Model Context Protocol', by: 'Claude Academy', date: 'Oct 2026', color: '#8a6fd1', url: 'https://academy.claude.com/verify/cd75c19483d1ec447d4472ccd3dc8b98' },
-  { title: 'Python Fundamentals', by: 'Infosys Springboard', date: 'Oct 2025', color: '#d8962a' },
+  { title: 'Azure Data Fundamentals', by: 'Microsoft · DP-900', date: 'Sep 2026', color: '#1f9c72', image: 'certificates/azure-data-fundamentals.webp', id: 'wBMXG-2FMV', skills: ['Microsoft Azure', 'NoSQL'], url: 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=wBMXG-2FMV' },
+  { title: 'Azure AI Fundamentals', by: 'Microsoft', date: 'Nov 2025', color: '#2f8fd0', image: 'certificates/azure-ai-fundamentals.webp', id: 'CPGC-uTCL', skills: ['Artificial intelligence'], url: 'https://www.certiport.com/portal/pages/credentialverification.aspx?code=CPGC-uTCL' },
+  { title: 'Cybersecurity for Everyone', by: 'University of Maryland · Coursera', date: 'Aug 2026', color: '#d9536d', image: 'certificates/cybersecurity-for-everyone.webp', id: 'CO542NI79NQ3', skills: ['Cybersecurity'], url: 'https://www.coursera.org/verify/CO542NI79NQ3' },
+  { title: 'From Tokens to Transformers', by: 'IIT Guwahati', date: 'Nov 2026', color: '#1d4f8c', image: 'certificates/tokens-to-transformers.webp', skills: ['Generative AI', 'Large language models'] },
+  { title: 'Claude Code in Action', by: 'Claude Academy', date: 'Oct 2026', color: '#629987', image: 'certificates/claude-code-in-action.webp', skills: ['Claude Code'], url: 'https://academy.claude.com/verify/60388289ae43975c963069cde4e6b4f5' },
+  { title: 'Intro to Model Context Protocol', by: 'Claude Academy', date: 'Oct 2026', color: '#8a6fd1', image: 'certificates/introduction-to-mcp.webp', skills: ['Model Context Protocol'], url: 'https://academy.claude.com/verify/cd75c19483d1ec447d4472ccd3dc8b98' },
+  { title: 'Python Fundamentals', by: 'Infosys Springboard', date: 'Oct 2025', color: '#d8962a', image: 'certificates/python-fundamentals.webp', skills: ['Python'] },
 ];
 
 export const skills = [

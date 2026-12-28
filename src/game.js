@@ -69,7 +69,7 @@ function castShadows(scene) {
   });
 }
 
-export function startGame({ openProject, chapterProgress, timeline, reducedMotion }) {
+export function startGame({ openProject, chapterProgress, timeline, reducedMotion, showcase }) {
   const canvas = $('#stage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2.5, powerPreference: 'high-performance' });
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -363,8 +363,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       stations[CERTS].setHover(i);
       if (i >= 0) {
         const c = certificates[i];
-        if (c.url) canvas.classList.add('pick');
-        tip.textContent = c.url ? `${c.title} — tap to verify` : `${c.title} — ${c.by}`;
+        canvas.classList.add('pick');
+        tip.textContent = `${c.title} — tap to open`;
         tip.style.left = `${clamp(e.clientX, 170, window.innerWidth - 170)}px`;
         tip.style.top = `${e.clientY}px`;
         tip.style.opacity = 1;
@@ -417,9 +417,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
         stations[3].pass(i, () => openProject(i));
       }
     } else if (Math.abs(sNow - CERTS) < 0.2 && pickCertificate() >= 0) {
-      const { url } = certificates[pickCertificate()];
-      emit('certificate');
-      if (url) window.open(url, '_blank', 'noopener');
+      showcase.openCertificate(pickCertificate());
     } else if (Math.abs(sNow - 2) < 0.2 && pickProp(stations[2].pickables, 'semester') >= 0) {
       const i = pickProp(stations[2].pickables, 'semester');
       const sem = semesters[i];
@@ -430,7 +428,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       const cup = trophies[pickProp(stations[4].pickables, 'trophy')];
       audio.cheer();
       volley();
-      emit('info', { kicker: cup.result, title: cup.title, text: `${cup.sub}. ${cup.note}` });
+      showcase.openHackathon(cup.title);
     } else if (sNow < LAST - 0.1) {
       if (ray.intersectObject(hero.root, true).length) {
         hop = 1.6; cheer = Math.max(cheer, 0.6); audio.cheer();
@@ -441,8 +439,13 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
 
   // ---------- size & quality ----------
   let width = 0, height = 0, narrow = false;
+  let sized = '';
   function resize() {
     width = canvas.clientWidth || window.innerWidth; height = canvas.clientHeight || window.innerHeight;
+    // a phone's address bar sliding away fires resize; reallocating then would stutter the scroll
+    const size = `${width}x${height}@${ratio}:${window.innerWidth}`;
+    if (size === sized) return;
+    sized = size;
     narrow = window.innerWidth <= 820 && height > width; // sideways phones use the side-by-side layout
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
@@ -673,8 +676,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     fireworks.update(dt);
     stadium.crowd.uTime.value = t;
     stadium.crowd.uCheer.value = reducedMotion ? 0 : cheer;
-    renderer.render(scene, camera);
+    // behind a sheet of text a phone only needs an occasional frame: the rest goes to scrolling
+    if (!coarse || !document.body.classList.contains('reading') || ++skipped % 3 === 0) renderer.render(scene, camera);
   }
+  let skipped = 0;
   renderer.setAnimationLoop(frame);
 
   return { hoverCard };

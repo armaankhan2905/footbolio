@@ -285,7 +285,9 @@ function trophyStation(scene) {
 
 // ---------- 5 · certificate wall ----------
 function paper(c) {
-  return canvasTexture(512, 364, (g, w, h) => {
+  let ctx;
+  const texture = canvasTexture(512, 364, (g, w, h) => {
+    ctx = g;
     g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, w, h);
     g.lineWidth = 16; g.strokeStyle = c.color; g.strokeRect(8, 8, w - 16, h - 16);
     g.lineWidth = 2; g.strokeRect(28, 28, w - 56, h - 56);
@@ -304,6 +306,17 @@ function paper(c) {
     g.beginPath(); g.arc(w / 2, 296, 27, 0, Math.PI * 2); g.fillStyle = '#e9b83f'; g.fill();
     g.fillStyle = '#6d4a0c'; g.textAlign = 'center'; g.font = `30px ${DISPLAY}`; g.fillText('★', w / 2, 307);
   });
+  // the drawn card stands in until the real certificate arrives
+  const scan = new Image();
+  scan.onload = () => {
+    const { width: w, height: h } = ctx.canvas;
+    const k = Math.min((w - 20) / scan.width, (h - 20) / scan.height);
+    ctx.fillStyle = '#fbf8ef'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(scan, (w - scan.width * k) / 2, (h - scan.height * k) / 2, scan.width * k, scan.height * k);
+    texture.needsUpdate = true;
+  };
+  scan.src = c.image;
+  return texture;
 }
 
 function certStation(scene) {

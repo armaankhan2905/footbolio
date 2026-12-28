@@ -6,7 +6,8 @@ import { emit, store } from './extras/hub.js';
 import { setupMissions } from './extras/missions.js';
 import { setupScouting } from './extras/scouting.js';
 import { setupProgramme } from './extras/programme.js';
-import { profile, semesters, squad, hackathons, certificates, skills } from './data.js';
+import { setupShowcase } from './extras/showcase.js';
+import { profile, semesters, squad, skills } from './data.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...children) => {
@@ -39,17 +40,6 @@ $('#semesters').append(...semesters.map((s) => el('details', {},
   el('summary', {}, el('span', { textContent: `Semester ${s.sem}${s.note ? ` · ${s.note}` : ''}` }), el('em', { textContent: s.sgpa.toFixed(2) })),
   el('ul', {}, ...s.subjects.map(([name, grade]) => el('li', {}, el('span', { textContent: name }), el('b', { textContent: grade })))),
 )));
-$('#hackathons').append(...hackathons.map((h) => {
-  const [name, place] = h.split(' — ');
-  return el('li', {}, el('span', { textContent: name }), place ? el('b', { textContent: place }) : '');
-}));
-$('#certificates').append(...certificates.map((c) => {
-  const item = el('li', {},
-    el('div', {}, el('b', { textContent: c.title }), el('span', { textContent: `${c.by} · ${c.date}` })),
-    c.url ? link(c.url, 'Verify', 'verify') : '');
-  item.style.setProperty('--c', c.color);
-  return item;
-}));
 $('#skills').append(...skills.map((s) => {
   const row = el('div', {}, el('h3', { textContent: s.group }), el('ul', { className: 'tags' }, ...s.items.map((i) => el('li', { textContent: i }))));
   row.style.setProperty('--c', s.color);
@@ -58,7 +48,6 @@ $('#skills').append(...skills.map((s) => {
 
 // ---------- fan zone (listens before the match starts) ----------
 setupMissions(reducedMotion);
-$('#certificates').addEventListener('click', (e) => { if (e.target.closest('a')) emit('certificate'); });
 // ---------- scouting report ----------
 const dossier = $('#dossier');
 let openIndex = 0;
@@ -103,6 +92,7 @@ $('#roster').append(...squad.map((p, i) => {
 
 setupScouting({ openProject, reducedMotion });
 setupProgramme();
+const showcase = setupShowcase({ openProject, reducedMotion });
 
 // ---------- chapters ----------
 const chapters = [...document.querySelectorAll('.chapter')];
@@ -175,9 +165,22 @@ addEventListener('keydown', (e) => {
 // the last panel never scrolls away, and its stacked layout would fool the sum below
 const panels = [...document.querySelectorAll('.panel')].filter((p) => !p.closest('.stack'));
 let fading = false;
+// keep in step with the "phones" block at the end of style.css
+const flow = matchMedia('(max-width: 820px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)');
+const sheets = [...document.querySelectorAll('.hero h1, .chapter:not(#kickoff) > .panel, .stack')];
 function fadePanels() {
   fading = false;
   const facts = document.body.classList.contains('facts');
+  // phones scroll the page itself: nothing fades, but the controls step aside once a sheet is up
+  if (flow.matches) {
+    for (const panel of panels) panel.style.opacity = panel.style.visibility = '';
+    document.body.classList.toggle('reading', !facts && sheets.some((sheet) => {
+      const { top, bottom } = sheet.getBoundingClientRect();
+      return top < 120 && bottom > 160;
+    }));
+    return;
+  }
+  document.body.classList.remove('reading');
   for (const panel of panels) {
     const rest = parseFloat(getComputedStyle(panel).top) || 0;
     const gone = facts ? 0 : Math.max(0, rest - panel.getBoundingClientRect().top);
@@ -197,7 +200,7 @@ async function boot() {
   await Promise.all([document.fonts.load('40px Anton'), document.fonts.load('600 20px "Inter Variable"')]).catch(() => {});
   try {
     const { startGame } = await import('./game.js');
-    ({ hoverCard } = startGame({ openProject, chapterProgress, timeline, reducedMotion }));
+    ({ hoverCard } = startGame({ openProject, chapterProgress, timeline, reducedMotion, showcase }));
   } catch (err) {
     console.error(err);
     setFacts(true);

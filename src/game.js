@@ -476,7 +476,8 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   let sNow = chapterProgress().s;
   let intro = reducedMotion ? 0 : 1, zoom = 0, photoEase = 0, reverse = 0;
   const introPos = vec(-17, 15, 24), introLook = vec(0, 2, -14);
-  let idle = 0, chatter = 0, still = 0;
+  let idle = 0, still = 0;
+  const told = new Set();
   let facing = 0, last = performance.now(), active = -1, t = 0;
   const camPos = vec(0, 0, 0), camLook = vec(0, 0, 0), heroPos = shots[0].player.clone(), prev = heroPos.clone();
   const tmp = vec(0, 0, 0), ballPos = vec(0, 0, 0), stand = vec(0, 0, 0), UP = vec(0, 1, 0);
@@ -503,7 +504,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
 
     if (near !== active) {
       active = near;
-      idle = 0; chatter = 0;
+      idle = 0;
       $("#tip").style.opacity = 0; // hover labels belong to the chapter just left
       canvas.classList.remove("pick", "aim");
       timeline.forEach((el, k) => el.classList.toggle('on', k === near));
@@ -603,10 +604,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     const celebrating = near === LAST && setpiece.scored();
     hero.update(dt, t, pose, celebrating && pose === 'slide' ? 0 : speed, pose === 'strike' ? 20 : 9);
     idle += dt;
-    if (idle > 7) {
-      idle = 0;
-      chatter = 1 - chatter;
-      $('#commentary').textContent = (chatter ? MORE : LINES)[near];
+    // left alone, he offers one tip for this chapter and then lets it be
+    if (idle > 9 && !told.has(near)) {
+      told.add(near);
+      $('#commentary').textContent = near === 1 && coarse ? 'Tap Crowd and watch the stands respond.' : MORE[near];
     }
     hero.armband.visible = sNow > 0.75;
 

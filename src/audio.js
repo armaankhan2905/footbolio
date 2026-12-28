@@ -7,7 +7,7 @@ import { store } from './extras/hub.js';
 const HUM = 0.018;
 
 export function createAudio(button) {
-  let ctx, crowd, on = store.get('sound', true);
+  let ctx, crowd, whistled = 0, on = store.get('sound', true);
 
   function init() {
     ctx = new AudioContext();
@@ -71,12 +71,16 @@ export function createAudio(button) {
     cheer() {
       if (!on || !ctx) return;
       const t = ctx.currentTime;
-      crowd.gain.setTargetAtTime(0.7, t, 0.08);
+      // drop the last cheer's fade, or it cuts this one short
+      crowd.gain.cancelScheduledValues(t);
+      crowd.gain.setTargetAtTime(0.5, t, 0.08);
       crowd.gain.setTargetAtTime(HUM, t + 1.6, 0.8);
     },
     whistle() {
-      if (!on || !ctx) return;
+      // one whistle at a time, however fast the buttons are pressed
+      if (!on || !ctx || ctx.currentTime < whistled) return;
       const t = ctx.currentTime;
+      whistled = t + 0.8;
       for (const [start, length] of [[0, 0.16], [0.22, 0.34]]) {
         const osc = new OscillatorNode(ctx, { type: 'square', frequency: 2150 });
         const trill = new OscillatorNode(ctx, { frequency: 34 });

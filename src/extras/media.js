@@ -5,24 +5,67 @@ import { on as listen } from './hub.js';
 export function setupCommentator() {
   const line = document.querySelector('#commentary');
   const sound = document.querySelector('#sound');
-  if (!('speechSynthesis' in window)) return;
-  const on = () => sound.getAttribute('aria-pressed') === 'true';
-  let timer = 0;
-  const say = () => {
-    clearTimeout(timer);
+  const voice = window.speechSynthesis;
+  if (!voice) return;
+
+  // every line is read out once a visit; the same line with a new score still counts as that line
+  const heard = new Set();
+  const key = (text) => text.replace(/\d+/g, '#').replace('points', 'point');
+  const allowed = () => sound.getAttribute('aria-pressed') === 'true' && !document.hidden
+    && !document.body.classList.contains('facts') && !document.querySelector('dialog[open]');
+
+  // the best English voice the device has: British first, and a natural one over a robotic one
+  let chosen = null;
+  const pick = () => {
+    const score = (v) => (/^en[-_]GB/i.test(v.lang) ? 4 : 0) + (/natural|neural|online|enhanced|premium/i.test(v.name) ? 3 : 0)
+      + (/google|daniel|ryan|george/i.test(v.name) ? 2 : 0) + (v.default ? 1 : 0);
+    chosen = voice.getVoices().filter((v) => /^en/i.test(v.lang)).sort((a, b) => score(b) - score(a))[0] ?? null;
+  };
+  pick();
+  voice.addEventListener?.('voiceschanged', pick);
+
+  // written for the eye, rewritten for the ear
+  const spoken = (text) => text
+    .replace(/(\d)-(?=\d)/g, '$1 ')
+    .replace(/\+(\d)/g, 'plus $1')
+    .replace(/(\d+)\.00\b/g, '$1')
+    .replace(/(\d+\.\d)0\b/g, '$1')
+    .replace(/\s*·\s*/g, '. ');
+
+  let timer = 0, current = '', entered = false;
+  const hush = () => { clearTimeout(timer); current = ''; voice.cancel(); };
+  const say = (delay = 500) => {
+    const text = line.textContent;
+    if (text === current) return;
+    hush(); // the old line belongs to whatever was on screen before
+    // a running tally would chatter on every touch
+    if (!entered || !text || text.startsWith('Keepie-uppies') || heard.has(key(text))) return;
     // wait a moment so scrolling past chapters doesn't stutter through them
     timer = setTimeout(() => {
-      if (!on() || !line.textContent) return;
-      speechSynthesis.cancel();
-      const words = new SpeechSynthesisUtterance(line.textContent.replace(/·/g, ','));
-      words.rate = 1.08;
-      words.pitch = 0.95;
-      speechSynthesis.speak(words);
-    }, 450);
+      if (!allowed()) return;
+      const words = new SpeechSynthesisUtterance(spoken(text));
+      if (chosen) words.voice = chosen;
+      words.lang = chosen?.lang ?? 'en-GB';
+      words.rate = 1;
+      words.pitch = 1;
+      words.onstart = () => heard.add(key(text));
+      current = text;
+      voice.speak(words);
+    }, delay);
   };
-  new MutationObserver(say).observe(line, { childList: true });
-  sound.addEventListener('click', () => (on() ? say() : speechSynthesis.cancel()));
-  listen('enter', say); // greet the visitor as they walk in
+
+  new MutationObserver(() => say()).observe(line, { childList: true });
+  sound.addEventListener('click', () => (sound.getAttribute('aria-pressed') === 'true' ? say() : hush()));
+  // an opened report or certificate gets silence
+  new MutationObserver(() => { if (document.querySelector('dialog[open]')) hush(); })
+    .observe(document.body, { subtree: true, attributeFilter: ['open'] });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+  listen('enter', () => {
+    entered = true;
+    // iPhones only allow speech that was first started by a tap: this silent one opens the door
+    if (allowed()) voice.speak(new SpeechSynthesisUtterance(''));
+    say(900); // after the whistle
+  });
 }
 
 export function setupPhoto(renderer, scene, camera) {

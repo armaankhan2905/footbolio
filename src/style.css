@@ -183,6 +183,7 @@ h2 { font-size: clamp(29px, 3vw, 44px); line-height: 1.06; }
 .textbtn { color: var(--ink); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 4px; font-size: 13.5px; transition: color .15s, text-decoration-color .15s; }
 .textbtn:hover { color: var(--gold); text-decoration-color: currentColor; }
 .hint { font-size: 13px; }
+#juggle { min-height: 40px; text-align: left; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 
 .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; }
 .stats strong { display: block; font: 400 42px/1.1 var(--display); color: var(--gold); }

@@ -275,24 +275,46 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   addEventListener('keydown', (e) => { if ((e.key === 'w' || e.key === 'W') && !e.ctrlKey && !e.metaKey) startWave(); });
 
   // ---------- keepie-uppies ----------
-  const juggle = { phase: 0, count: 0, best: 0, tapped: false };
+  // whole numbers of this are the moments the ball is down on his boot
+  const bounce = () => (t * 5.2 - Math.PI / 2) / (Math.PI * 2);
+  const juggle = { last: null, count: 0, best: 0 };
   let hop = 0;
   const SHOUTS = ['Armaan salutes the fans!', 'He loves this crowd.', 'Still warm, coach!', 'That is captain energy.'];
   let shout = 0;
+  const juggleButton = $('#juggle'), invite = juggleButton.textContent;
+  let inviteTimer = 0;
   function tap() {
     if (sNow > 0.2) return;
-    // a good touch is one made while the ball is near the boot
-    const good = !juggle.tapped && (juggle.phase > 0.68 || juggle.phase < 0.2);
+    // a tap cuts an emote short: the ball is needed
+    posing.time = 0;
+    hop = 0;
+    // one go per bounce, so a double tap costs nothing
+    const at = bounce(), beat = Math.floor(at + 0.32), off = at - beat; // -0.32 … 0.68 around the touch
+    if (beat === juggle.last) return;
+    juggle.last = beat;
+    const good = off < 0.22;
     juggle.count = good ? juggle.count + 1 : 0;
-    juggle.tapped = good;
     juggle.best = Math.max(juggle.best, juggle.count);
     if (good) { audio.kick(); emit('keepie', juggle.count); }
     if (good && juggle.count % 5 === 0) { audio.cheer(); cheer = 1; for (let k = 0; k < 3; k++) volley(); }
+    const miss = off > 0.45 ? 'Too early' : 'Too late';
     $('#commentary').textContent = good
       ? `Keepie-uppies: ${juggle.count} · best ${juggle.best}`
       : `Dropped it! Tap as the ball reaches his boot · best ${juggle.best}`;
+    // phones have no commentary bar, so the score shows where the thumb is
+    juggleButton.textContent = good ? `Nice! ${juggle.count} in a row · best ${juggle.best}` : `${miss}! Tap as it reaches his boot`;
+    clearTimeout(inviteTimer);
+    inviteTimer = setTimeout(() => { juggleButton.textContent = invite; }, 4000);
+    idle = 0;
   }
-  $('#juggle').onclick = tap;
+  // timed on the press, not the release; a click with no pointer is the keyboard
+  juggleButton.addEventListener('pointerdown', (e) => { if (e.button === 0) tap(); });
+  juggleButton.addEventListener('click', (e) => { if (e.detail === 0) tap(); });
+  // a fingertip is bigger than the ball: near it counts
+  const onBall = (e) => {
+    const q = ball.position.clone().project(camera);
+    return Math.hypot((q.x + 1) / 2 * canvas.clientWidth - e.clientX, (1 - q.y) / 2 * canvas.clientHeight - e.clientY) < 70;
+  };
 
   // ---------- pointer ----------
   const ray = new THREE.Raycaster();
@@ -412,7 +434,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return;
     setRay(e);
     if (sNow < 0.2) {
-      if (ray.intersectObjects([hero.root, ball], true).length) tap();
+      if (onBall(e) || ray.intersectObjects([hero.root, ball], true).length) tap();
     } else if (Math.abs(sNow - 3) < 0.2) {
       const i = pickCard();
       if (i >= 0) {
@@ -634,9 +656,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       local(spin ? Math.sin(spin) * 0.3 : Math.sin(t * 9) * 0.22, spin ? Math.cos(spin) * 0.45 : 0.75 + Math.sin(t * 7) * 0.18, 0.17);
       ball.rotation.x += dz * -5.5; ball.rotation.z += dx * -5.5;
     } else if (pose === 'juggle') {
-      const u = ((t * 5.2 - Math.PI / 2) / (Math.PI * 2)) % 1;
-      if (u < juggle.phase && u > 0.2) juggle.tapped = false;
-      juggle.phase = u;
+      const u = bounce() - Math.floor(bounce());
       local(-0.1, 0.48, heroPos.y + 0.42 + Math.sin(u * Math.PI) * 0.5);
       ball.rotation.x += dt * 5; ball.rotation.y += dt * 2;
     } else {

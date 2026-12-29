@@ -94,12 +94,13 @@ function draw(canvas, face, legend) {
   g.fillRect(110, 724, W - 220, 3);
   const stats = [['10', 'PROJECTS'], ['9', 'HACKATHONS'], ['7', 'CERTS'], ['100+', 'LEETCODE'], ['93%', 'CLASS 10'], ['85%', 'CLASS 12']];
   stats.forEach(([value, label], i) => {
-    const x = i < 3 ? 86 : W / 2 + 34, y = 786 + (i % 3) * 56;
+    // the card tapers at the bottom, so the last row has to stop well short of it
+    const x = i < 3 ? 90 : W / 2 + 36, y = 776 + (i % 3) * 50;
     g.textAlign = 'left';
     g.font = `46px ${DISPLAY}`; g.fillText(value, x, y);
     g.font = `700 20px ${BODY}`; g.fillText(label, x + 100, y - 6);
   });
-  g.fillRect(W / 2 - 1, 748, 2, 160);
+  g.fillRect(W / 2 - 1, 742, 2, 140);
   if (legend) {
     g.save();
     g.translate(W - 96, 118);

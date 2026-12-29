@@ -15,6 +15,8 @@ import { createSetpiece } from './scene/setpiece.js';
 import { createAtmosphere } from './scene/atmosphere.js';
 import { createScenery } from './scene/scenery.js';
 import { createSpectacle } from './scene/spectacle.js';
+import { createShow } from './scene/show.js';
+import { createLife } from './scene/life.js';
 import { emit, on } from './extras/hub.js';
 import { setupCommentator, setupPhoto } from './extras/media.js';
 
@@ -107,9 +109,19 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
   setupCard(renderer);
   const scenery = createScenery(stations);
   const spectacle = createSpectacle(scene, coarse);
+  const life = createLife(stations, { coarse, still: reducedMotion });
+  // flame pots either side of the last goal
+  const show = createShow(scene, { coarse, still: reducedMotion, jets: [-1, 1].map((s) => [s * (GOAL.halfWidth + 0.75), -LAST * SPACING + GOAL.z + 0.4]) });
+  let shake = 0;
   setupCommentator();
   const savePhoto = setupPhoto(renderer, scene, camera);
   on('filter', (keep) => stations[3].bench(keep));
+  on('signed', () => {
+    cheer = 1;
+    audio.cheer();
+    burst(vec(heroPos.x, 3.6, heroPos.z + 3));
+    if (!reducedMotion) for (let k = 0; k < 6; k++) setTimeout(volley, k * 220);
+  });
   const pickProp = (list, key) => ray.intersectObjects(list, true)[0]?.object.userData[key] ?? -1;
   const atmosphere = createAtmosphere(scene, stadium, coarse);
   let fireworkIn = 0;
@@ -221,6 +233,10 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     onCommentary: (text) => { $('#commentary').textContent = text; idle = 0; },
     onCheer(size) {
       cheer = 1;
+      if (!reducedMotion) {
+        show.pyro(0.6 + size * 0.5);
+        shake = 0.3 + size * 0.1;
+      }
       burst(vec(heroPos.x, 3.6, heroPos.z + 3)); // behind him, clear of the lens
       if (!reducedMotion) for (let k = 0; k < 2 + size * 2; k++) setTimeout(volley, k * 220);
     },
@@ -301,7 +317,11 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     const good = off < 0.22;
     juggle.count = good ? juggle.count + 1 : 0;
     juggle.best = Math.max(juggle.best, juggle.count);
-    if (good) { audio.kick(); emit('keepie', juggle.count); }
+    if (good) {
+      audio.kick();
+      emit('keepie', juggle.count);
+      if (!reducedMotion) show.ripple(ball.position.x, ball.position.z, juggle.count % 5 === 0 ? 2.2 : 1);
+    }
     if (good && juggle.count % 5 === 0) { audio.cheer(); cheer = 1; for (let k = 0; k < 3; k++) volley(); }
     const miss = off > 0.45 ? 'Too early' : 'Too late';
     $('#commentary').textContent = good
@@ -566,6 +586,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       if (!reducedMotion) animate($('#commentary'), { opacity: [0, 1] }, { duration: 0.4 });
     }
     $('#marker').style.cssText = `left:${(sNow / LAST) * 100}%;rotate:${sNow * 620}deg`;
+    $('#timeline').style.setProperty('--p', sNow / LAST);
     $('#clock').textContent = `${String(Math.round((sNow / LAST) * 90)).padStart(2, '0')}'`;
 
     // camera
@@ -715,6 +736,7 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
       if (d < 1.1) st.update?.(dt, t, k === near ? p : 0, 1 - Math.min(1, d), camera);
     });
 
+    life.update(dt, t, sNow);
     // chapter gates only show while he is running through them
     stadium.gates.forEach((gate, k) => { gate.visible = sNow > k + 0.04 && sNow < k + 0.96; });
 
@@ -737,6 +759,13 @@ export function startGame({ openProject, chapterProgress, timeline, reducedMotio
     fireworks.update(dt);
     stadium.crowd.uTime.value = t;
     stadium.crowd.uCheer.value = reducedMotion ? 0 : cheer;
+    show.update(dt, t, reducedMotion ? 0 : cheer, height * ratio * 0.42, running && ball.visible && !reducedMotion ? ball.position : null);
+    // the camera feels the goal go in; the next frame puts it back
+    if (shake > 0) {
+      shake = Math.max(0, shake - dt);
+      camera.position.x += (Math.random() - 0.5) * shake * 0.3;
+      camera.position.y += (Math.random() - 0.5) * shake * 0.3;
+    }
     // behind a sheet of text a phone only needs an occasional frame: the rest goes to scrolling
     if (!coarse || !document.body.classList.contains('reading') || ++skipped % 3 === 0) renderer.render(scene, camera);
   }

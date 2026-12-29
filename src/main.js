@@ -9,6 +9,7 @@ import { setupProgramme } from './extras/programme.js';
 import { setupShowcase } from './extras/showcase.js';
 import { setupWalkout } from './extras/walkout.js';
 import { setupFlourish } from './extras/flourish.js';
+import { setupBroadcast } from './extras/broadcast.js';
 import { profile, semesters, squad, skills } from './data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -39,7 +40,8 @@ $('#links').append(
   link(profile.leetcode, 'LeetCode'), link(profile.resume, 'Résumé'),
 );
 $('#semesters').append(...semesters.map((s) => el('details', {},
-  el('summary', {}, el('span', { textContent: `Semester ${s.sem}${s.note ? ` · ${s.note}` : ''}` }), el('em', { textContent: s.sgpa.toFixed(2) })),
+  el('summary', {}, el('span', { textContent: `Semester ${s.sem}${s.note ? ` · ${s.note}` : ''}` }), el('em', { textContent: s.sgpa.toFixed(2) }),
+    Object.assign(el('i'), { style: `--v:${s.sgpa / 10}` })),
   el('ul', {}, ...s.subjects.map(([name, grade]) => el('li', {}, el('span', { textContent: name }), el('b', { textContent: grade })))),
 )));
 $('#skills').append(...skills.map((s) => {
@@ -65,10 +67,12 @@ function openProject(i, from = 0) {
   $('#d-name').textContent = p.name;
   $('#d-tag').textContent = p.tag;
   $('#d-text').textContent = p.text;
+  $('#d-count').textContent = `${openIndex + 1} of ${squad.length}`;
+  [...$('#d-map').children].forEach((dot, k) => dot.setAttribute('aria-current', k === openIndex));
   $('#d-tech').replaceChildren(...p.tech.map((t) => el('li', { textContent: t })));
   $('#d-links').replaceChildren(...[p.live && link(p.live, 'Live demo', 'btn primary'), link(p.repo, 'Code on GitHub')].filter(Boolean));
   if (from && !reducedMotion) {
-    animate([...dossier.children].filter((n) => !n.matches('.close, .pager')), { opacity: [0, 1], x: [from * 28, 0] }, { duration: 0.28, delay: stagger(0.02) });
+    animate([...dossier.children].filter((n) => !n.matches('.close, .pager, .shirt, .formation')), { opacity: [0, 1], x: [from * 28, 0] }, { duration: 0.28, delay: stagger(0.02) });
   }
   if (!dossier.open) {
     dossier.showModal();
@@ -86,7 +90,8 @@ dossier.addEventListener('keydown', (e) => {
 
 let hoverCard = () => {};
 $('#roster').append(...squad.map((p, i) => {
-  const b = el('button', { type: 'button' }, el('i', { textContent: p.no }), p.name);
+  const b = el('button', { type: 'button' }, el('i', { textContent: p.no }), el('span', { textContent: p.name }));
+  if (p.live) b.append(el('em', { className: 'live-dot', title: 'Live demo' }));
   b.style.setProperty('--c', p.color);
   b.onclick = () => openProject(i);
   b.onpointerenter = b.onfocus = () => hoverCard(i);
@@ -94,6 +99,13 @@ $('#roster').append(...squad.map((p, i) => {
   return b;
 }));
 
+// the side as it lines up: every dot is a project
+$('#d-map').append(...squad.map((p, i) => {
+  const dot = el('button', { type: 'button', title: p.name, onclick: () => openProject(i, Math.sign(i - openIndex)) });
+  dot.setAttribute('aria-label', p.name);
+  dot.style.cssText = `--c:${p.color};left:${50 + p.x * 40}%;top:${92 - p.y * 84}%`;
+  return dot;
+}));
 setupScouting({ openProject, reducedMotion });
 setupProgramme();
 const showcase = setupShowcase({ openProject, reducedMotion });
@@ -164,6 +176,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') goTo(here + 1);
   if (e.key === 'ArrowLeft') goTo(here - 1);
 });
+
+setupBroadcast({ reducedMotion, chapterProgress });
 
 // ---------- panels fade out as they scroll away ----------
 // the last panel never scrolls away, and its stacked layout would fool the sum below

@@ -12,6 +12,7 @@ const FILTERS = {
   'AI / ML': (p) => ['PhishShield', 'PrivacyLens', 'AgentSwarm', 'AgentGuard', 'AirSync', 'WeatherGuard'].includes(p.name),
   Security: (p) => ['PhishShield', 'PrivacyLens', 'AgentGuard', 'CTRL-ALT-TRUST'].includes(p.name),
   'Full-stack': (p) => ['ClaimSaathi', 'TextTrace', 'WeatherGuard', 'AgentGuard', 'Mission Control'].includes(p.name),
+  Live: (p) => Boolean(p.live),
 };
 
 // which players use a skill, judged only by each project's own tech list
@@ -35,6 +36,8 @@ export function setupScouting({ openProject, reducedMotion }) {
       [...bar.children].forEach((o) => o.setAttribute('aria-pressed', o === b));
       const keep = squad.map(FILTERS[name]);
       roster.forEach((chip, i) => chip.classList.toggle('benched', !keep[i]));
+      const left = keep.filter(Boolean).length;
+      $('#shown').textContent = left < squad.length ? `${left} of ${squad.length} on the pitch` : '';
       emit('filter', keep);
     };
     return b;

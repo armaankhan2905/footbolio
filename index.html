@@ -40,6 +40,7 @@
     <g id="i-camera"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.300"/></g>
     <g id="i-help"><circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.700a2.400 2.400 0 1 1 3.300 2.300c-.7.300-1 .8-1 1.600M12 16.400v.1"/></g>
     <g id="i-pen"><path d="m5 19 1-4L16.500 4.500l3 3L9 18z"/></g>
+    <g id="i-menu"><path d="M5 7h14M5 12h14M5 17h14"/></g>
     <g id="i-check"><path d="m5 12.500 4.500 4.500L19 7.500"/></g>
   </defs></svg>
 
@@ -59,7 +60,7 @@
 
   <header class="hud top">
     <a class="brand" href="#kickoff"><b>AK</b><span>Armaan Khan</span></a>
-    <div class="scoreboard" aria-hidden="true"><span id="half">KICK OFF</span><strong id="clock">00'</strong></div>
+    <button type="button" class="scoreboard" id="scoreboard" title="Match programme (M)" aria-haspopup="dialog" aria-label="Open the match programme"><span id="half">KICK OFF</span><strong id="clock">00'</strong><i aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><use href="#i-menu"/></svg></i></button>
     <nav class="tools">
       <button id="sound" type="button" aria-pressed="true" aria-label="Turn sound off"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg></button>
       <button id="facts" type="button" aria-pressed="false">Just the facts</button>
@@ -70,7 +71,10 @@
   <footer class="hud bottom">
     <p class="commentary"><span id="commentary"></span></p>
     <nav class="touchline" aria-label="Chapters" id="timeline"><b id="marker"></b></nav>
+    <div class="corner">
+    <button type="button" id="next"><span><small>Up next</small><b>The academy</b></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button>
     <button type="button" id="zone-button" aria-expanded="false" aria-controls="zone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg><span>Fan zone</span><b>0/11</b></button>
+    </div>
   </footer>
   <div id="goal-flash" aria-live="assertive"></div>
 
@@ -118,6 +122,7 @@
         <p>Every project is a player on my team. Tap a shirt or a name for the scouting report.</p>
         <div class="segment small" id="filters" role="group" aria-label="Filter projects"></div>
         <div id="roster" class="roster"></div>
+        <p class="hint key"><i class="live-dot" aria-hidden="true"></i> has a live demo you can try<span id="shown" aria-live="polite"></span></p>
       </div>
     </section>
 
@@ -176,7 +181,7 @@
         <p>Open to internships, hackathon squads and good problems.</p>
         <button type="button" class="btn primary wide" id="offer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"/></svg> Make a transfer offer</button>
         <div class="links" id="links"></div>
-        <p class="extras"><button type="button" class="textbtn" data-card>Get my player card</button><button type="button" class="textbtn" id="programme">Print a one-page summary</button><a class="textbtn replay" href="#kickoff">Replay the match</a></p>
+        <p class="extras"><button type="button" class="textbtn" data-card>Get my player card</button><button type="button" class="textbtn" id="programme">Print a one-page summary</button><button type="button" class="textbtn" id="share">Share this page</button><a class="textbtn replay" href="#kickoff">Replay the match</a></p>
       </div>
       </div>
     </section>
@@ -221,6 +226,12 @@
 
   <div id="tip" role="presentation"></div>
 
+  <dialog id="menu" aria-labelledby="m-title">
+    <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="m-title">Match programme</h2>
+    <ol id="menu-list"></ol>
+  </dialog>
+
   <dialog id="help" aria-labelledby="h-title">
     <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     <h2 id="h-title">How to play</h2>
@@ -230,6 +241,7 @@
       <li><kbd>Drag</kbd><span>Look around. At the goal, drag to aim. For free kicks, pick a curve too</span></li>
       <li><kbd>Tap</kbd><span>Shirts, pillars, trophies and certificates all open</span></li>
       <li class="keys"><kbd>W</kbd><span>Start a Mexican wave</span></li>
+      <li class="keys"><kbd>M</kbd><span>Match programme: jump to any chapter (or press 1 to 8)</span></li>
     </ul>
   </dialog>
 
@@ -249,14 +261,15 @@
 
   <dialog id="dossier" aria-labelledby="d-name">
     <button class="close" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <div class="shirt" id="d-no"></div>
+    <div class="shirt" id="d-no" aria-hidden="true"></div>
+    <div class="formation" id="d-map" role="group" aria-label="Pick a project by its place in the side"></div>
     <p class="meta" id="d-meta"></p>
     <h2 id="d-name"></h2>
     <p class="lead" id="d-tag"></p>
     <p id="d-text"></p>
     <ul class="tags" id="d-tech"></ul>
     <div class="row" id="d-links"></div>
-    <div class="row pager"><button class="btn" type="button" id="d-prev" aria-label="Previous project"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><button class="btn" type="button" id="d-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+    <div class="row pager"><button class="btn" type="button" id="d-prev" aria-label="Previous project"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-left"/></svg></button><span class="count" id="d-count"></span><button class="btn" type="button" id="d-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button></div>
   </dialog>
 
   <dialog id="report" aria-labelledby="r-title">

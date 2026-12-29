@@ -28,6 +28,7 @@ export function setupMissions(reducedMotion) {
 
   function render() {
     button.querySelector('b').textContent = `${done.size}/${MISSIONS.length}`;
+    for (const node of [button, tray]) node.style.setProperty('--done', done.size / MISSIONS.length);
     // unfinished ones first: they are the reason to look
     const order = [...MISSIONS].sort((a, b) => done.has(a[0]) - done.has(b[0]));
     list.replaceChildren(...order.map(([id, title, chapter]) => {
@@ -60,6 +61,7 @@ export function setupMissions(reducedMotion) {
     done.add(id);
     store.set('missions', [...done]);
     render();
+    if (!reducedMotion) animate(button, { scale: [1, 1.18, 1] }, { duration: 0.5 });
     // leaving the centre circle is a mission, but not worth interrupting anyone for
     if (id !== 'kickoff') announce('Mission complete', mission[1]);
     if (done.size === MISSIONS.length) {

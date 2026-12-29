@@ -16,6 +16,8 @@ npm run build    # production files in dist/
 - Penalties, free kicks past a wall and a five-shot shootout. Drag from the ball to aim;
   free kicks can curve left or right.
 - Themes, emotes, a Mexican wave and photo mode one tap away, plus a "Fan zone" tray of small missions.
+- A stadium that reacts: camera flashes, flame jets for a goal, a trail off the ball as he dribbles.
+- A match programme on the scoreboard (or press M, or 1 to 8) to jump to any chapter.
 - Project filters, skill-to-project links, a transfer offer, a player card and a printable summary.
 - "Just the facts" turns it all into a plain page.
 

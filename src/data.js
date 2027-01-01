@@ -92,7 +92,7 @@ export const hackathons = [
   { name: 'PECathon 2026', by: 'PECFEST LOCUS 2026', date: '30 Oct – 1 Nov 2026', team: 'OverCooked Brains', result: 'Top 40', project: 'PrivacyLens', color: '#d1a94f', image: 'certificates/pecathon-2026.webp' },
   { name: 'Graviton 2026', by: 'CGC University, Mohali', date: '31 Oct – 1 Nov 2026', team: 'The Cupids', project: 'PhishShield', color: '#b866b0', image: 'certificates/graviton-2026.webp' },
   { name: 'Omnirush Agentic Buildathon', by: 'Omnirush · Unstop', date: '5 Nov 2026', color: '#8a5cf0', image: 'certificates/omnirush-buildathon-2026.webp' },
-  { name: 'Build With Bharat 5.0', by: 'Codeverse · Unstop', date: '21 Nov 2026', team: 'Hackstreet Boys', color: '#3a7bd5', image: 'certificates/build-with-bharat-5.webp' },
+  { name: 'Build With Bharat 5.0', by: 'Codeverse', date: '6 Nov 2026', team: 'Hackstreet Boys', color: '#3a7bd5', image: 'certificates/build-with-bharat-5.webp' },
   { name: 'Synapase 3.0', by: 'Kalindi College, University of Delhi', date: '28 Nov 2026', team: 'OverCooked Brains', color: '#4f8fe0', image: 'certificates/synapase-3.webp' },
   { name: 'NexHack 2.0', by: 'NexVerse IITM, Janakpuri', date: '5 Sep 2026', color: '#9b72ee', image: 'certificates/nexhack-2.webp' },
   { name: 'Hack Helix 2026', by: 'Thapar Institute of Engineering and Technology', date: '18 Apr 2026', team: 'OOPtimal Minds', color: '#c9a227', image: 'certificates/hack-helix-2026.webp' },
